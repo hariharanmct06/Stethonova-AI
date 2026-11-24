@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">STETHONOVA AI</string>
+    <string name="title_activity_main">STETHONOVA AI</string>
+    <string name="package_name">com.haribot.stethonova</string>
+    <string name="custom_url_scheme">com.haribot.stethonova</string>
+</resources>

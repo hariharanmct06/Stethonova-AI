@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1565D8" />
+      <stop offset="100%" stop-color="#0B409C" />
+    </linearGradient>
+    <linearGradient id="waveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F28C28" />
+      <stop offset="50%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#16845B" />
+    </linearGradient>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- App Rounded Base -->
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)" />
+
+  <!-- Subtle Inner Ring Accent -->
+  <circle cx="256" cy="256" r="210" fill="none" stroke="rgba(255, 255, 255, 0.08)" stroke-width="2" />
+  <circle cx="256" cy="256" r="170" fill="none" stroke="rgba(234, 243, 255, 0.12)" stroke-width="1.5" stroke-dasharray="6 6" />
+
+  <!-- Stethoscope Binaural Tubes (Stylized) -->
+  <path d="M168 120 C168 200, 210 240, 256 240 C302 240, 344 200, 344 120" 
+        fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" />
+  <circle cx="168" cy="115" r="14" fill="#F28C28" />
+  <circle cx="344" cy="115" r="14" fill="#F28C28" />
+
+  <!-- Stethoscope Center Stem & Chestpiece -->
+  <path d="M256 240 L256 320" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" />
+  
+  <!-- Chestpiece Resonator -->
+  <circle cx="256" cy="360" r="56" fill="#0E3D8F" stroke="#FFFFFF" stroke-width="14" />
+  <circle cx="256" cy="360" r="34" fill="#1565D8" stroke="#F28C28" stroke-width="5" />
+  <circle cx="256" cy="360" r="14" fill="#16845B" />
+
+  <!-- Active Phonocardiogram Soundwave / Heart Pulse through center -->
+  <path d="M60 256 L150 256 L175 220 L195 285 L220 180 L245 320 L270 200 L295 290 L320 230 L345 270 L365 256 L452 256" 
+        fill="none" stroke="url(#waveGrad)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" filter="url(#softGlow)" />
+
+  <!-- AI Pulse Sparks -->
+  <circle cx="220" cy="180" r="6" fill="#F28C28" />
+  <circle cx="245" cy="320" r="6" fill="#FFFFFF" />
+  <circle cx="270" cy="200" r="6" fill="#16845B" />
+</svg>

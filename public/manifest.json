@@ -1,0 +1,26 @@
+{
+  "name": "STETHONOVA AI - Smart Listening. Clearer Insights.",
+  "short_name": "Stethonova AI",
+  "description": "Smart-stethoscope companion app for clinical auscultation, real-time PCG waveform, encounter history, and report generation.",
+  "start_url": "/",
+  "id": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F6F9FC",
+  "theme_color": "#1565D8",
+  "categories": ["medical", "health", "productivity"],
+  "icons": [
+    {
+      "src": "/stethonova-logo.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "48x48 96x96",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
