@@ -1,6 +1,7 @@
 import React from 'react';
 import { TransportState, TransportType } from '../types/stethonova';
 import { Bluetooth, Wifi, Activity, ShieldCheck, Search, PlusCircle } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
 
 interface HeaderProps {
   deviceState: TransportState;
@@ -69,13 +70,18 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-border shadow-subtle px-4 lg:px-8 py-3">
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
         {/* Mobile Logo Brand */}
-        <div className="flex items-center gap-2.5 lg:hidden">
-          <img src="/stethonova-logo.svg" alt="Stethonova Logo" className="w-8 h-8 rounded-lg shadow-sm" />
-          <div>
-            <span className="font-extrabold text-sm tracking-tight text-navy-primary block leading-none">
-              STETHONOVA AI
+        <div className="flex items-center gap-2.5 lg:hidden min-w-0">
+          <BrandLogo
+            variant="symbol"
+            surface="white"
+            className="w-9 h-9 rounded-xl p-1 border border-border/70 shadow-sm"
+            imgClassName="w-full h-full"
+          />
+          <div className="min-w-0">
+            <span className="font-extrabold text-sm tracking-tight text-navy-primary block leading-none truncate">
+              StethoNova AI
             </span>
-            <span className="text-[10px] text-navy-secondary font-medium block">
+            <span className="text-[10px] text-navy-secondary font-medium block truncate mt-0.5">
               Smart Listening. Clearer Insights.
             </span>
           </div>

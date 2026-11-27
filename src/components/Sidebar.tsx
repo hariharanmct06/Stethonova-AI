@@ -1,6 +1,7 @@
 import React from 'react';
-import { LayoutDashboard, Users, Stethoscope, GitCompare, Radio, Settings, ShieldAlert } from 'lucide-react';
+import { LayoutDashboard, Users, Stethoscope, GitCompare, Radio, Settings } from 'lucide-react';
 import { TransportState, TransportType } from '../types/stethonova';
+import { BrandLogo } from './BrandLogo';
 
 export type ActiveTab = 'home' | 'patients' | 'record' | 'comparison' | 'device' | 'settings';
 
@@ -29,20 +30,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside className="hidden lg:flex flex-col w-64 bg-surface border-r border-border h-screen sticky top-0 shrink-0 select-none z-20">
       {/* Brand Header */}
-      <div className="p-5 border-b border-border/80 flex items-center gap-3">
-        <img
-          src="/stethonova-logo.svg"
-          alt="Stethonova Logo"
-          className="w-10 h-10 rounded-xl shadow-card shrink-0"
+      <div className="px-4 pt-4 pb-3.5 border-b border-border/80 flex flex-col items-center text-center bg-white">
+        <BrandLogo
+          variant="full"
+          surface="white"
+          className="rounded-2xl px-2 py-1"
+          imgClassName="h-24 w-auto"
         />
-        <div>
-          <h1 className="font-extrabold text-base tracking-tight text-navy-primary leading-tight">
-            STETHONOVA AI
-          </h1>
-          <p className="text-[11px] text-navy-secondary font-medium tracking-normal">
-            Smart Listening. Clearer Insights.
-          </p>
-        </div>
+        <h1 className="sr-only">STETHONOVA AI</h1>
+        <p className="text-[11px] text-navy-secondary font-medium tracking-normal mt-1.5">
+          Smart Listening. Clearer Insights.
+        </p>
       </div>
 
       {/* Navigation List */}

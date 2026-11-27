@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { PlayCircle, Bluetooth, Sparkles, Activity, FileText, CheckCircle2 } from 'lucide-react';
+import { PlayCircle, Bluetooth, Sparkles, Activity, FileText } from 'lucide-react';
 import { MandatoryCredit } from '../components/MandatoryCredit';
+import { BrandLogo } from '../components/BrandLogo';
 
 interface WelcomeViewProps {
   onOpenDemo: (remember: boolean) => void;
@@ -22,14 +23,13 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({
       <div className="relative w-full max-w-lg bg-surface rounded-3xl border border-border shadow-modal p-6 sm:p-8 flex flex-col max-h-[94vh] overflow-y-auto">
         {/* Brand Header */}
         <div className="text-center mb-6">
-          <img
-            src="/stethonova-logo.svg"
-            alt="Stethonova Logo"
-            className="w-16 h-16 rounded-2xl mx-auto shadow-card mb-3.5"
+          <BrandLogo
+            variant="full"
+            surface="white"
+            className="mx-auto mb-2.5 rounded-2xl px-2 py-1"
+            imgClassName="h-24 sm:h-28 w-auto mx-auto"
           />
-          <h1 className="text-2xl font-extrabold text-navy-primary tracking-tight">
-            STETHONOVA AI
-          </h1>
+          <h1 className="sr-only">STETHONOVA AI</h1>
           <p className="text-sm font-semibold text-primary mt-1">
             Smart Listening. Clearer Insights.
           </p>

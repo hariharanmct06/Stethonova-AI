@@ -3,6 +3,7 @@ import { AppSettings, ListeningFilter } from '../types/stethonova';
 import { LISTENING_FILTERS } from '../constants/auscultation';
 import { getStorageEstimate, resetToDemoFixtures, clearAllLocalData } from '../services/db';
 import { MandatoryCredit } from '../components/MandatoryCredit';
+import { BrandLogo } from '../components/BrandLogo';
 import {
   Settings,
   HardDrive,
@@ -244,12 +245,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {/* About Stethonova AI & Developer Credits */}
         <div className="bg-surface rounded-2xl border border-border p-5 sm:p-6 shadow-card space-y-4">
-          <div className="flex items-center gap-3.5">
-            <img src="/stethonova-logo.svg" alt="Stethonova Logo" className="w-12 h-12 rounded-xl shadow-card" />
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4">
+            <BrandLogo
+              variant="full"
+              surface="white"
+              className="rounded-2xl border border-border/70 p-2.5 shadow-subtle self-start sm:self-auto"
+              imgClassName="h-16 sm:h-20 w-auto"
+            />
             <div>
-              <h2 className="text-base font-extrabold text-navy-primary">STETHONOVA AI</h2>
-              <p className="text-xs font-semibold text-primary">Smart Listening. Clearer Insights.</p>
-              <p className="text-xs font-bold text-navy-secondary mt-0.5">
+              <h2 className="sr-only">STETHONOVA AI</h2>
+              <p className="text-xs sm:text-sm font-semibold text-primary">Smart Listening. Clearer Insights.</p>
+              <p className="text-xs font-bold text-navy-secondary mt-1">
                 Developer: HARI BOT &amp; BUSINESS SOLUTIONS
               </p>
             </div>

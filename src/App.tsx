@@ -21,6 +21,7 @@ import { DeviceManager } from './services/DeviceManager';
 import { Header } from './components/Header';
 import { Sidebar, ActiveTab } from './components/Sidebar';
 import { BottomNav } from './components/BottomNav';
+import { BrandLogo } from './components/BrandLogo';
 import { WelcomeView } from './views/WelcomeView';
 import { HomeView } from './views/HomeView';
 import { PatientsView } from './views/PatientsView';
@@ -226,12 +227,13 @@ export function App() {
   if (isInitializing) {
     return (
       <div className="h-full flex flex-col items-center justify-center bg-[#F6F9FC] text-navy-primary p-6">
-        <img
-          src="/stethonova-logo.svg"
-          alt="Stethonova Logo"
-          className="w-16 h-16 rounded-2xl shadow-card animate-pulse mb-4"
+        <BrandLogo
+          variant="full"
+          surface="white"
+          className="rounded-3xl px-6 py-4 border border-border/70 shadow-card animate-pulse mb-4"
+          imgClassName="h-24 sm:h-28 w-auto"
         />
-        <h2 className="text-xl font-extrabold tracking-tight">STETHONOVA AI</h2>
+        <h2 className="sr-only">STETHONOVA AI</h2>
         <p className="text-xs text-navy-secondary font-medium mt-1">
           Loading clinical database &amp; acoustic pipelines...
         </p>
