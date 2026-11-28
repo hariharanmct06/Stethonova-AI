@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BrandLogo } from './BrandLogo';
 
-export const STARTUP_MAX_TOTAL_MS = 3000;
-export const STARTUP_EXIT_FADE_MS = 260;
-// Trigger exit fade before the 3s ceiling so the entire splash + fade finishes <= 3000ms
-const STARTUP_DEADLINE_MS = STARTUP_MAX_TOTAL_MS - STARTUP_EXIT_FADE_MS - 40;
+/** Minimum duration (ms) the splash screen stays visibly displayed after paint */
+export const STARTUP_MIN_VISIBLE_MS = 3550;
+/** Smooth fade-out transition duration (ms) (~4.0s total with minimum visible time) */
+export const STARTUP_EXIT_FADE_MS = 450;
+/** Upper wait cap (ms) so slow startup requests never freeze the splash indefinitely */
+export const STARTUP_MAX_WAIT_MS = 4500;
 
 interface StartupSplashProps {
   /** Signals that initial app bootstrap has finished */
@@ -14,16 +16,23 @@ interface StartupSplashProps {
 }
 
 /**
- * Animated startup loading screen shown once on initial mount / full reload.
- * Guaranteed to dismiss (including its exit fade) within 3 seconds maximum.
+ * Full-screen white startup splash displaying the exact StethoNova AI logo
+ * alongside a silent, lightweight animated stethoscope illustration.
+ * Remains visible for at least 3.5s (~4s total including soft exit fade).
  */
 export const StartupSplash: React.FC<StartupSplashProps> = ({ isReady, onComplete }) => {
   const [isExiting, setIsExiting] = useState(false);
+  const [minElapsed, setMinElapsed] = useState(false);
+  const [maxElapsed, setMaxElapsed] = useState(false);
+
   const completedRef = useRef(false);
   const exitStartedRef = useRef(false);
   const exitTimerRef = useRef<number | null>(null);
   const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   const beginExit = useCallback(() => {
     if (exitStartedRef.current) return;
@@ -38,30 +47,50 @@ export const StartupSplash: React.FC<StartupSplashProps> = ({ isReady, onComplet
     }, STARTUP_EXIT_FADE_MS);
   }, []);
 
-  // Enforce strict <= 3s ceiling even if initialization stalls
+  // Start visibility timers strictly after the splash screen has painted
   useEffect(() => {
-    const deadlineTimer = window.setTimeout(() => {
-      beginExit();
-    }, STARTUP_DEADLINE_MS);
+    let cancelled = false;
+    let minTimer: number | null = null;
+    let maxTimer: number | null = null;
+    let rafInner = 0;
+
+    const rafOuter = window.requestAnimationFrame(() => {
+      rafInner = window.requestAnimationFrame(() => {
+        if (cancelled) return;
+        minTimer = window.setTimeout(() => {
+          setMinElapsed(true);
+        }, STARTUP_MIN_VISIBLE_MS);
+
+        maxTimer = window.setTimeout(() => {
+          setMaxElapsed(true);
+        }, STARTUP_MAX_WAIT_MS);
+      });
+    });
 
     return () => {
-      window.clearTimeout(deadlineTimer);
+      cancelled = true;
+      window.cancelAnimationFrame(rafOuter);
+      window.cancelAnimationFrame(rafInner);
+      if (minTimer !== null) window.clearTimeout(minTimer);
+      if (maxTimer !== null) window.clearTimeout(maxTimer);
       if (exitTimerRef.current !== null) {
         window.clearTimeout(exitTimerRef.current);
       }
     };
-  }, [beginExit]);
+  }, []);
 
-  // Dismiss immediately when application is ready (no artificial minimum delay)
+  // Reveal app smoothly once minimum display duration has passed AND app is ready (or max wait reached)
   useEffect(() => {
-    if (isReady) {
+    if ((minElapsed && isReady) || maxElapsed) {
       beginExit();
     }
-  }, [isReady, beginExit]);
+  }, [minElapsed, isReady, maxElapsed, beginExit]);
 
   return (
     <div
-      className={`fixed inset-0 z-[70] flex flex-col items-center justify-center bg-white px-6 py-8 select-none transition-opacity duration-[260ms] ease-out ${
+      data-testid="startup-splash"
+      style={{ transitionDuration: `${STARTUP_EXIT_FADE_MS}ms` }}
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-white px-6 py-8 select-none transition-opacity ease-out ${
         isExiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       role="status"
@@ -76,17 +105,17 @@ export const StartupSplash: React.FC<StartupSplashProps> = ({ isReady, onComplet
           imgClassName="h-28 sm:h-32 w-auto"
         />
 
-        {/* Minimal Animated Stethoscope Illustration */}
-        <div className="mt-6 mb-4 flex items-center justify-center" aria-hidden="true">
+        {/* Lightweight Animated Stethoscope Illustration (blue outline, green tubing flow, orange pulse, sound waves) */}
+        <div className="mt-7 mb-5 flex items-center justify-center" aria-hidden="true">
           <svg
-            viewBox="0 0 120 92"
-            className="w-24 h-[74px] sm:w-28 sm:h-[86px] overflow-visible"
+            viewBox="0 0 132 92"
+            className="w-28 h-[78px] sm:w-32 sm:h-[88px] overflow-visible"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
             {/* Blue binaural headset & upper stem */}
             <path
-              d="M32 14 C27 14 25 19 26 26 C28 42 38 52 52 52 C66 52 76 42 78 26 C79 19 77 14 72 14 M52 52 L52 64"
+              d="M30 14 C25 14 23 19 24 26 C26 42 36 52 50 52 C64 52 74 42 76 26 C77 19 75 14 70 14 M50 52 L50 64"
               stroke="#1565D8"
               strokeWidth="3.2"
               strokeLinecap="round"
@@ -94,19 +123,29 @@ export const StartupSplash: React.FC<StartupSplashProps> = ({ isReady, onComplet
               className="stn-draw-blue"
             />
             {/* Earpiece tips */}
-            <circle cx="33" cy="14" r="2.6" fill="#1565D8" className="stn-chestpiece-core" />
-            <circle cx="71" cy="14" r="2.6" fill="#1565D8" className="stn-chestpiece-core" />
+            <circle cx="31" cy="14" r="2.6" fill="#1565D8" className="stn-chestpiece-core" />
+            <circle cx="69" cy="14" r="2.6" fill="#1565D8" className="stn-chestpiece-core" />
 
-            {/* Green lower acoustic tubing & chestpiece outer ring */}
+            {/* Green lower acoustic tubing */}
             <path
-              d="M52 64 C52 79 65 84 78 80 C89 77 94 67 94 56"
+              d="M50 64 C50 79 63 84 76 80 C87 77 92 67 92 56"
               stroke="#16845B"
               strokeWidth="3.2"
               strokeLinecap="round"
               className="stn-draw-green"
             />
+            {/* Flowing green accent moving along tubing */}
+            <path
+              d="M50 64 C50 79 63 84 76 80 C87 77 92 67 92 56"
+              stroke="#34D399"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+              className="stn-tubing-flow"
+            />
+
+            {/* Chestpiece outer ring */}
             <circle
-              cx="94"
+              cx="92"
               cy="46"
               r="9.5"
               stroke="#16845B"
@@ -115,9 +154,9 @@ export const StartupSplash: React.FC<StartupSplashProps> = ({ isReady, onComplet
               className="stn-draw-green"
             />
 
-            {/* Subtle orange pulse around chestpiece */}
+            {/* Restrained orange pulse radiating from chestpiece */}
             <circle
-              cx="94"
+              cx="92"
               cy="46"
               r="11"
               stroke="#F28C28"
@@ -126,11 +165,27 @@ export const StartupSplash: React.FC<StartupSplashProps> = ({ isReady, onComplet
               className="stn-chestpiece-pulse"
             />
             <circle
-              cx="94"
+              cx="92"
               cy="46"
               r="4.2"
               fill="#F28C28"
               className="stn-chestpiece-core"
+            />
+
+            {/* Subtle sound-wave arcs reinforcing acoustic listening */}
+            <path
+              d="M107 39 C110.5 43 110.5 49 107 53"
+              stroke="#1565D8"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              className="stn-sound-wave-1"
+            />
+            <path
+              d="M113.5 34.5 C118.5 40.5 118.5 51.5 113.5 57.5"
+              stroke="#16845B"
+              strokeWidth="2"
+              strokeLinecap="round"
+              className="stn-sound-wave-2"
             />
           </svg>
         </div>

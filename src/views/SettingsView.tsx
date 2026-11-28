@@ -282,9 +282,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <button
               type="button"
               onClick={onTriggerWelcome}
-              className="text-xs font-bold text-primary hover:underline min-h-[36px] py-1"
+              className="text-xs font-bold text-primary hover:underline min-h-[44px] py-1"
             >
-              Reopen Welcome Introduction Modal
+              Replay Welcome Tour
             </button>
             <span className="text-[11px] font-mono text-navy-muted">Version 1.0.0 (Clinical Build)</span>
           </div>

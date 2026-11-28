@@ -196,6 +196,30 @@ export async function resetToDemoFixtures(): Promise<void> {
   await tx.done;
 }
 
+export const WELCOME_TOUR_STORAGE_KEY = 'stethonova_welcome_tour_completed';
+
+export function getWelcomeTourCompleted(): boolean {
+  try {
+    return typeof window !== 'undefined' &&
+      window.localStorage?.getItem(WELCOME_TOUR_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function setWelcomeTourCompleted(completed: boolean): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    if (completed) {
+      window.localStorage.setItem(WELCOME_TOUR_STORAGE_KEY, 'true');
+    } else {
+      window.localStorage.removeItem(WELCOME_TOUR_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage access errors in restricted browsing contexts
+  }
+}
+
 export async function clearAllLocalData(): Promise<void> {
   const db = await getDb();
   const tx = db.transaction(['patients', 'recordings', 'settings'], 'readwrite');
@@ -203,6 +227,7 @@ export async function clearAllLocalData(): Promise<void> {
   await tx.objectStore('recordings').clear();
   await tx.objectStore('settings').clear();
   await tx.done;
+  setWelcomeTourCompleted(false);
 }
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
@@ -227,13 +252,22 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
 export async function getSettings(): Promise<AppSettings> {
   const db = await getDb();
   const record = await db.get('settings', 'app_config');
+  const tourCompletedLocally = getWelcomeTourCompleted();
   if (record && record.data) {
-    return { ...DEFAULT_APP_SETTINGS, ...(record.data as Partial<AppSettings>) };
+    const merged = { ...DEFAULT_APP_SETTINGS, ...(record.data as Partial<AppSettings>) };
+    return {
+      ...merged,
+      welcomeDismissed: merged.welcomeDismissed || tourCompletedLocally,
+    };
   }
-  return DEFAULT_APP_SETTINGS;
+  return {
+    ...DEFAULT_APP_SETTINGS,
+    welcomeDismissed: tourCompletedLocally,
+  };
 }
 
 export async function saveSettings(settings: AppSettings): Promise<void> {
+  setWelcomeTourCompleted(settings.welcomeDismissed);
   const db = await getDb();
   await db.put('settings', { key: 'app_config', data: settings });
 }

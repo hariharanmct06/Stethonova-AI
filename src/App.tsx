@@ -16,6 +16,8 @@ import {
   saveRecording,
   getRecordingById,
   DEFAULT_APP_SETTINGS,
+  getWelcomeTourCompleted,
+  setWelcomeTourCompleted,
 } from './services/db';
 import { DeviceManager } from './services/DeviceManager';
 import { Header } from './components/Header';
@@ -70,8 +72,8 @@ export function App() {
           setSelectedPatientId(loadedPatients[0].id);
         }
 
-        // Show welcome if not dismissed yet
-        if (!loadedSettings.welcomeDismissed) {
+        // Show welcome tour for first-time visitors (unless previously completed/skipped)
+        if (!loadedSettings.welcomeDismissed && !getWelcomeTourCompleted()) {
           setShowWelcome(true);
         }
 
@@ -86,6 +88,9 @@ export function App() {
         }
       } catch (err) {
         console.error('Failed to initialize Stethonova clinical database:', err);
+        if (mounted && !getWelcomeTourCompleted()) {
+          setShowWelcome(true);
+        }
       } finally {
         if (mounted) setIsInitializing(false);
       }
@@ -129,28 +134,16 @@ export function App() {
     }
   };
 
-  const handleOpenDemo = async (remember: boolean) => {
+  const handleCompleteWelcomeTour = () => {
     setShowWelcome(false);
-    if (remember) {
-      const updated = { ...settings, welcomeDismissed: true };
-      setSettings(updated);
-      await saveSettings(updated);
-    }
-    const manager = DeviceManager.getInstance();
-    manager.switchTransport('demo');
-    setTransportType('demo');
-    await manager.connect();
-    setActiveTab('home');
-  };
-
-  const handleConnectDevice = async (remember: boolean) => {
-    setShowWelcome(false);
-    if (remember) {
-      const updated = { ...settings, welcomeDismissed: true };
-      setSettings(updated);
-      await saveSettings(updated);
-    }
-    setActiveTab('device');
+    setWelcomeTourCompleted(true);
+    setSettings((prev) => {
+      const updated = { ...prev, welcomeDismissed: true };
+      saveSettings(updated).catch((err) => {
+        console.error('Failed to persist welcome tour completion:', err);
+      });
+      return updated;
+    });
   };
 
   const handleSwitchTransport = (type: TransportType) => {
@@ -227,7 +220,7 @@ export function App() {
 
   return (
     <div className="h-full flex flex-col lg:flex-row bg-[#F6F9FC] text-[#14243B] selection:bg-brand-100 selection:text-primary">
-      {/* Animated Startup Splash (initial startup / full reload only, <= 3s max) */}
+      {/* Animated Startup Splash (initial startup / full reload only, >= 3.5s min) */}
       {showStartupSplash && (
         <StartupSplash
           isReady={!isInitializing}
@@ -368,12 +361,9 @@ export function App() {
         deviceState={deviceState}
       />
 
-      {/* First-Time Welcome Modal */}
+      {/* First-Time Welcome Tour */}
       {showWelcome && !showStartupSplash && !isInitializing && (
-        <WelcomeView
-          onOpenDemo={handleOpenDemo}
-          onConnectDevice={handleConnectDevice}
-        />
+        <WelcomeView onComplete={handleCompleteWelcomeTour} />
       )}
     </div>
   );
