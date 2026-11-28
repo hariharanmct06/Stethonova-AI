@@ -21,7 +21,7 @@ import { DeviceManager } from './services/DeviceManager';
 import { Header } from './components/Header';
 import { Sidebar, ActiveTab } from './components/Sidebar';
 import { BottomNav } from './components/BottomNav';
-import { BrandLogo } from './components/BrandLogo';
+import { StartupSplash } from './components/StartupSplash';
 import { WelcomeView } from './views/WelcomeView';
 import { HomeView } from './views/HomeView';
 import { PatientsView } from './views/PatientsView';
@@ -49,6 +49,7 @@ export function App() {
   const [deviceInfo, setDeviceInfo] = useState(DeviceManager.getInstance().getDeviceInfo());
 
   const [isInitializing, setIsInitializing] = useState<boolean>(true);
+  const [showStartupSplash, setShowStartupSplash] = useState<boolean>(true);
 
   // Initial App Load
   useEffect(() => {
@@ -224,25 +225,16 @@ export function App() {
   const activePatient =
     patients.find((p) => p.id === selectedPatientId) || patients[0];
 
-  if (isInitializing) {
-    return (
-      <div className="h-full flex flex-col items-center justify-center bg-[#F6F9FC] text-navy-primary p-6">
-        <BrandLogo
-          variant="full"
-          surface="white"
-          className="rounded-3xl px-6 py-4 border border-border/70 shadow-card animate-pulse mb-4"
-          imgClassName="h-24 sm:h-28 w-auto"
-        />
-        <h2 className="sr-only">STETHONOVA AI</h2>
-        <p className="text-xs text-navy-secondary font-medium mt-1">
-          Loading clinical database &amp; acoustic pipelines...
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div className="h-full flex flex-col lg:flex-row bg-[#F6F9FC] text-[#14243B] selection:bg-brand-100 selection:text-primary">
+      {/* Animated Startup Splash (initial startup / full reload only, <= 3s max) */}
+      {showStartupSplash && (
+        <StartupSplash
+          isReady={!isInitializing}
+          onComplete={() => setShowStartupSplash(false)}
+        />
+      )}
+
       {/* Laptop Navigation Sidebar */}
       <Sidebar
         activeTab={activeTab === 'recording_detail' ? 'patients' : activeTab}
@@ -271,6 +263,7 @@ export function App() {
           {activeTab === 'home' && (
             <HomeView
               patients={patients}
+              isLoading={isInitializing}
               deviceState={deviceState}
               transportType={transportType}
               onNavigateTab={(tab) => setActiveTab(tab)}
@@ -286,6 +279,8 @@ export function App() {
           {activeTab === 'patients' && (
             <PatientsView
               patients={patients}
+              isLoading={isInitializing}
+              externalSearchQuery={searchQuery}
               selectedPatientId={selectedPatientId}
               onSelectPatient={(id) => setSelectedPatientId(id)}
               onSelectRecording={handleSelectRecording}
@@ -374,7 +369,7 @@ export function App() {
       />
 
       {/* First-Time Welcome Modal */}
-      {showWelcome && (
+      {showWelcome && !showStartupSplash && !isInitializing && (
         <WelcomeView
           onOpenDemo={handleOpenDemo}
           onConnectDevice={handleConnectDevice}

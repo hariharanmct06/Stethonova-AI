@@ -4,7 +4,7 @@ import { WaveformCanvas } from '../components/WaveformCanvas';
 import { AudioPlayer } from '../components/AudioPlayer';
 import { SignalQualityBadge } from '../components/SignalQualityBadge';
 import { MandatoryCredit } from '../components/MandatoryCredit';
-import { GitCompare, Calendar, Heart, Wind, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { GitCompare, ArrowRight } from 'lucide-react';
 
 interface ComparisonViewProps {
   patients: Patient[];
@@ -49,27 +49,30 @@ export const ComparisonView: React.FC<ComparisonViewProps> = ({
 
   return (
     <div className="flex-1 flex flex-col min-h-full">
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6">
         {/* Top Header & Patient Selector */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <GitCompare className="w-5 h-5 text-primary" />
+              <GitCompare className="w-5 h-5 text-primary shrink-0" />
               <h1 className="text-xl sm:text-2xl font-extrabold text-navy-primary tracking-tight">
                 Auscultation Comparison
               </h1>
             </div>
-            <p className="text-xs sm:text-sm text-navy-secondary mt-0.5">
+            <p className="text-xs sm:text-sm text-navy-secondary mt-1">
               Compare longitudinal phonocardiograms and acoustic changes over time.
             </p>
           </div>
 
           <div className="flex items-center gap-3 self-start sm:self-auto">
-            <label className="text-xs font-bold text-navy-secondary">Patient:</label>
+            <label htmlFor="comparison-patient-select" className="text-xs font-bold text-navy-secondary shrink-0">
+              Patient:
+            </label>
             <select
+              id="comparison-patient-select"
               value={selectedPatientId}
               onChange={(e) => onSelectPatientId(e.target.value)}
-              className="bg-surface border border-border rounded-xl px-3 py-2 text-xs font-bold text-navy-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-subtle"
+              className="min-h-[44px] bg-surface border border-border rounded-xl px-3.5 py-2 text-xs font-bold text-navy-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary shadow-subtle"
             >
               {patients.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -81,17 +84,18 @@ export const ComparisonView: React.FC<ComparisonViewProps> = ({
         </div>
 
         {/* Filter by Exam Type */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-navy-muted">Filter exam:</span>
+        <div className="flex items-center flex-wrap gap-2" role="group" aria-label="Filter exam type">
+          <span className="text-xs font-bold text-navy-secondary mr-1">Filter exam:</span>
           {(['all', 'heart', 'lungs'] as const).map((filter) => (
             <button
               key={filter}
               type="button"
               onClick={() => setExamTypeFilter(filter)}
-              className={`px-3 py-1 rounded-lg text-xs font-bold capitalize transition-colors ${
+              aria-pressed={examTypeFilter === filter}
+              className={`min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-bold capitalize transition-colors ${
                 examTypeFilter === filter
                   ? 'bg-primary text-white shadow-sm'
-                  : 'bg-surface hover:bg-slate-100 border border-border text-navy-secondary'
+                  : 'bg-surface hover:bg-slate-50 border border-border text-navy-secondary'
               }`}
             >
               {filter === 'all' ? 'All Recordings' : filter}
@@ -107,15 +111,16 @@ export const ComparisonView: React.FC<ComparisonViewProps> = ({
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Slot A: Baseline / Prior Visit */}
-            <div className="bg-surface rounded-2xl border border-border p-5 shadow-card space-y-4">
-              <div className="space-y-1.5 pb-3 border-b border-border/80">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
+            <section className="bg-surface rounded-2xl border border-border p-5 sm:p-6 shadow-card space-y-4">
+              <div className="space-y-2 pb-4 border-b border-border/80">
+                <label htmlFor="compare-slot-a" className="text-[11px] font-bold uppercase tracking-wider text-primary block">
                   Recording A (Baseline)
-                </span>
+                </label>
                 <select
+                  id="compare-slot-a"
                   value={recA?.id || ''}
                   onChange={(e) => setRecAId(e.target.value)}
-                  className="w-full bg-background border border-border rounded-xl px-3 py-2 text-xs font-bold text-navy-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="clinical-input font-bold"
                 >
                   {filteredRecordings.map((r) => (
                     <option key={r.id} value={r.id}>
@@ -127,16 +132,16 @@ export const ComparisonView: React.FC<ComparisonViewProps> = ({
               </div>
 
               {recA && (
-                <div className="space-y-3.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <div>
-                      <span className="font-extrabold text-navy-primary block">{recA.siteLabel}</span>
-                      <span className="text-navy-secondary text-[11px]">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <span className="font-extrabold text-navy-primary block truncate">{recA.siteLabel}</span>
+                      <span className="text-navy-secondary text-[11px] block mt-0.5">
                         {new Date(recA.timestamp).toLocaleString()}
                       </span>
                     </div>
                     {recA.estimatedHeartRate && (
-                      <span className="text-sm font-mono font-extrabold text-navy-primary bg-slate-100 px-2.5 py-1 rounded-lg">
+                      <span className="text-xs sm:text-sm font-mono font-extrabold text-navy-primary bg-slate-100 px-2.5 py-1 rounded-lg tabular-nums shrink-0">
                         {recA.estimatedHeartRate} BPM
                       </span>
                     )}
@@ -156,12 +161,12 @@ export const ComparisonView: React.FC<ComparisonViewProps> = ({
                     initialFilter={recA.appliedFilter}
                   />
 
-                  <div className="pt-2 flex items-center justify-between">
+                  <div className="pt-2 flex items-center justify-between gap-2">
                     <SignalQualityBadge quality={recA.signalQuality} />
                     <button
                       type="button"
                       onClick={() => onNavigateDetail(recA.id)}
-                      className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
+                      className="text-xs font-bold text-primary hover:underline flex items-center gap-1 min-h-[36px] px-2 rounded-lg"
                     >
                       <span>Full Detail</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -169,18 +174,19 @@ export const ComparisonView: React.FC<ComparisonViewProps> = ({
                   </div>
                 </div>
               )}
-            </div>
+            </section>
 
             {/* Slot B: Follow-up / Comparative Visit */}
-            <div className="bg-surface rounded-2xl border border-border p-5 shadow-card space-y-4">
-              <div className="space-y-1.5 pb-3 border-b border-border/80">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-accent-orange">
+            <section className="bg-surface rounded-2xl border border-border p-5 sm:p-6 shadow-card space-y-4">
+              <div className="space-y-2 pb-4 border-b border-border/80">
+                <label htmlFor="compare-slot-b" className="text-[11px] font-bold uppercase tracking-wider text-accent-orange block">
                   Recording B (Follow-up)
-                </span>
+                </label>
                 <select
+                  id="compare-slot-b"
                   value={recB?.id || ''}
                   onChange={(e) => setRecBId(e.target.value)}
-                  className="w-full bg-background border border-border rounded-xl px-3 py-2 text-xs font-bold text-navy-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="clinical-input font-bold"
                 >
                   {filteredRecordings.map((r) => (
                     <option key={r.id} value={r.id}>
@@ -192,16 +198,16 @@ export const ComparisonView: React.FC<ComparisonViewProps> = ({
               </div>
 
               {recB && (
-                <div className="space-y-3.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <div>
-                      <span className="font-extrabold text-navy-primary block">{recB.siteLabel}</span>
-                      <span className="text-navy-secondary text-[11px]">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <span className="font-extrabold text-navy-primary block truncate">{recB.siteLabel}</span>
+                      <span className="text-navy-secondary text-[11px] block mt-0.5">
                         {new Date(recB.timestamp).toLocaleString()}
                       </span>
                     </div>
                     {recB.estimatedHeartRate && (
-                      <span className="text-sm font-mono font-extrabold text-navy-primary bg-slate-100 px-2.5 py-1 rounded-lg">
+                      <span className="text-xs sm:text-sm font-mono font-extrabold text-navy-primary bg-slate-100 px-2.5 py-1 rounded-lg tabular-nums shrink-0">
                         {recB.estimatedHeartRate} BPM
                       </span>
                     )}
@@ -221,12 +227,12 @@ export const ComparisonView: React.FC<ComparisonViewProps> = ({
                     initialFilter={recB.appliedFilter}
                   />
 
-                  <div className="pt-2 flex items-center justify-between">
+                  <div className="pt-2 flex items-center justify-between gap-2">
                     <SignalQualityBadge quality={recB.signalQuality} />
                     <button
                       type="button"
                       onClick={() => onNavigateDetail(recB.id)}
-                      className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
+                      className="text-xs font-bold text-primary hover:underline flex items-center gap-1 min-h-[36px] px-2 rounded-lg"
                     >
                       <span>Full Detail</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -234,7 +240,7 @@ export const ComparisonView: React.FC<ComparisonViewProps> = ({
                   </div>
                 </div>
               )}
-            </div>
+            </section>
           </div>
         )}
       </main>

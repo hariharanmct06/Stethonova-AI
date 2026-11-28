@@ -36,8 +36,8 @@ export default {
         },
         navy: {
           primary: '#14243B',
-          secondary: '#58677D',
-          muted: '#8A99AD',
+          secondary: '#526277',
+          muted: '#64748B',
         },
         border: {
           DEFAULT: '#DDE6F0',

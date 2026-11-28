@@ -44,7 +44,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Navigation List */}
-      <nav className="flex-1 p-3.5 space-y-1 overflow-y-auto" aria-label="Main Navigation">
+      <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto" aria-label="Main Navigation">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -53,17 +53,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
               key={item.id}
               type="button"
               onClick={() => onSelectTab(item.id)}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-left ${
+              aria-current={isActive ? 'page' : undefined}
+              className={`w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all text-left ${
                 isActive
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'text-navy-secondary hover:bg-slate-100 hover:text-navy-primary'
+                  ? 'bg-primary text-white shadow-sm font-bold'
+                  : 'text-navy-secondary hover:bg-slate-100/80 hover:text-navy-primary'
               }`}
             >
               <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-navy-muted'}`} />
               <span>{item.label}</span>
               {item.id === 'record' && (
                 <span
-                  className={`ml-auto text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
+                  className={`ml-auto text-[10px] px-2 py-0.5 rounded-md font-mono font-bold ${
                     isActive ? 'bg-white/20 text-white' : 'bg-brand-100 text-brand-700'
                   }`}
                 >
@@ -76,32 +77,42 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       {/* Bottom Transport Status Card */}
-      <div className="p-3.5 m-3 bg-background border border-border rounded-xl">
-        <div className="flex items-center justify-between text-[11px] font-bold text-navy-primary mb-1">
+      <div className="p-4 m-4 bg-background border border-border rounded-2xl">
+        <div className="flex items-center justify-between text-[11px] font-bold text-navy-primary mb-1.5">
           <span className="flex items-center gap-1.5">
             <Radio className="w-3.5 h-3.5 text-primary" />
             <span>Active Transport</span>
           </span>
-          <span className="uppercase text-[10px] px-1.5 py-0.5 rounded bg-brand-100 text-brand-700 font-mono">
+          <span className="uppercase text-[10px] px-2 py-0.5 rounded-md bg-brand-100 text-brand-700 font-mono">
             {transportType.replace('_', ' ')}
           </span>
         </div>
-        <p className="text-[11px] text-navy-secondary">
-          Status:{' '}
+        <p className="text-[11px] text-navy-secondary flex items-center gap-1.5">
+          <span
+            className={`inline-block w-2 h-2 rounded-full shrink-0 ${
+              deviceState === 'connected'
+                ? 'bg-accent-green'
+                : deviceState === 'streaming'
+                ? 'bg-accent-orange'
+                : 'bg-slate-400'
+            }`}
+            aria-hidden="true"
+          />
+          <span>Status:</span>
           <span
             className={`font-semibold capitalize ${
               deviceState === 'connected'
                 ? 'text-accent-green'
                 : deviceState === 'streaming'
                 ? 'text-accent-orange'
-                : 'text-navy-secondary'
+                : 'text-navy-primary'
             }`}
           >
             {deviceState}
           </span>
         </p>
 
-        <div className="mt-2.5 pt-2 border-t border-border/80 flex items-center justify-between text-[10px] text-navy-muted">
+        <div className="mt-3 pt-2.5 border-t border-border/80 flex items-center justify-between text-[10px] text-navy-muted font-medium">
           <span>HARI BOT SOLUTIONS</span>
           <span>v1.0-clinical</span>
         </div>

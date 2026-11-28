@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AuscultationSite, ExamType, SiteInfo } from '../types/stethonova';
+import { AuscultationSite, ExamType } from '../types/stethonova';
 import { HEART_SITES, LUNG_SITES } from '../constants/auscultation';
 import { CheckCircle2, Heart, Wind, Info } from 'lucide-react';
 
@@ -33,16 +33,16 @@ export const BodySiteSelector: React.FC<BodySiteSelectorProps> = ({
   const activeSiteInfo = sites.find((s) => s.id === selectedSite) || sites[0];
 
   return (
-    <div className="bg-surface rounded-2xl border border-border p-4 shadow-card">
+    <div className="bg-surface rounded-2xl border border-border p-4 sm:p-5 shadow-card">
       {/* Selector Header */}
-      <div className="flex items-center justify-between mb-3.5 pb-2.5 border-b border-border/80">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-border/80">
+        <div className="flex items-center gap-2.5">
           {examType === 'heart' ? (
-            <div className="w-7 h-7 rounded-lg bg-red-50 text-red-600 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
               <Heart className="w-4 h-4 fill-current" />
             </div>
           ) : (
-            <div className="w-7 h-7 rounded-lg bg-blue-50 text-primary flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-blue-50 text-primary flex items-center justify-center shrink-0">
               <Wind className="w-4 h-4" />
             </div>
           )}
@@ -50,42 +50,44 @@ export const BodySiteSelector: React.FC<BodySiteSelectorProps> = ({
             <h3 className="text-sm font-bold text-navy-primary">
               {examType === 'heart' ? 'Cardiac Auscultation Sites' : 'Pulmonary Auscultation Fields'}
             </h3>
-            <p className="text-xs text-navy-secondary">
+            <p className="text-xs text-navy-secondary tabular-nums">
               {completedSites.length} of {sites.length} sites captured in this visit
             </p>
           </div>
         </div>
 
         {examType === 'lungs' && (
-          <div className="flex items-center bg-background rounded-lg p-0.5 border border-border">
+          <div className="flex items-center bg-background rounded-xl p-1 border border-border self-start sm:self-auto" role="group" aria-label="Chest orientation">
             <button
               type="button"
               onClick={() => setViewOrientation('anterior')}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
+              aria-pressed={viewOrientation === 'anterior'}
+              className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                 viewOrientation === 'anterior'
                   ? 'bg-surface text-primary shadow-sm'
                   : 'text-navy-secondary hover:text-navy-primary'
               }`}
             >
-              Anterior (Front)
+              Anterior
             </button>
             <button
               type="button"
               onClick={() => setViewOrientation('posterior')}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
+              aria-pressed={viewOrientation === 'posterior'}
+              className={`min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                 viewOrientation === 'posterior'
                   ? 'bg-surface text-primary shadow-sm'
                   : 'text-navy-secondary hover:text-navy-primary'
               }`}
             >
-              Posterior (Back)
+              Posterior
             </button>
           </div>
         )}
       </div>
 
       {/* Anatomical Diagram with Interactive Hotspots */}
-      <div className="relative w-full aspect-[4/3] max-w-md mx-auto bg-slate-50/60 rounded-xl border border-border/60 overflow-hidden flex items-center justify-center">
+      <div className="relative w-full aspect-square sm:aspect-[4/3] max-w-md mx-auto bg-slate-50/60 rounded-xl border border-border/60 overflow-hidden flex items-center justify-center">
         {/* Stylized Anatomical Chest SVG Graphic */}
         <svg
           viewBox="0 0 400 300"
@@ -153,7 +155,7 @@ export const BodySiteSelector: React.FC<BodySiteSelectorProps> = ({
 
               {/* Main Indicator Disc */}
               <div
-                className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shadow-md transition-all ${
+                className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center font-bold text-[11px] sm:text-xs shadow-md transition-all ${
                   isSelected
                     ? 'bg-primary text-white ring-4 ring-primary-soft ring-opacity-80 scale-105'
                     : isCompleted
@@ -162,7 +164,7 @@ export const BodySiteSelector: React.FC<BodySiteSelectorProps> = ({
                 }`}
               >
                 {isCompleted ? (
-                  <CheckCircle2 className="w-4 h-4" />
+                  <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 ) : (
                   <span>{site.shortName.charAt(0)}</span>
                 )}
@@ -170,7 +172,7 @@ export const BodySiteSelector: React.FC<BodySiteSelectorProps> = ({
 
               {/* Site Short Label */}
               <span
-                className={`mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded shadow-sm whitespace-nowrap select-none ${
+                className={`mt-0.5 sm:mt-1 text-[9.5px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded shadow-sm whitespace-nowrap select-none leading-none ${
                   isSelected
                     ? 'bg-primary text-white'
                     : 'bg-white/95 text-navy-secondary border border-border/70'

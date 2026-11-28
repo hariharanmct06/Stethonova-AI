@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Volume2, AlertCircle, ZoomIn, ZoomOut } from 'lucide-react';
+import { AlertCircle, ZoomIn, ZoomOut } from 'lucide-react';
 
 interface WaveformCanvasProps {
   isLive?: boolean;
@@ -26,7 +26,6 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [zoomLevel, setZoomLevel] = useState<number>(1);
-  const [isHovering, setIsHovering] = useState<boolean>(false);
 
   // Live rolling buffer for oscilloscope mode (keeps last ~2 seconds of 8kHz audio = 16,000 samples)
   const rollingBufferRef = useRef<Float32Array>(new Float32Array(16000));
@@ -234,22 +233,22 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
   return (
     <div className="relative w-full rounded-xl border border-border bg-surface shadow-subtle overflow-hidden">
       {/* Waveform Header Bar */}
-      <div className="flex items-center justify-between px-3.5 py-2 border-b border-border/80 bg-surface/90 text-xs">
-        <div className="flex items-center gap-2">
-          <span className="font-bold text-primary tracking-wide flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-b border-border/80 bg-surface/95 text-xs">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-bold text-primary tracking-wide flex items-center gap-1.5 shrink-0">
+            <span className="w-2 h-2 rounded-full bg-primary animate-pulse" aria-hidden="true" />
             PCG
           </span>
           <span className="text-navy-secondary font-medium hidden sm:inline">Phonocardiogram</span>
-          <span className="text-[11px] px-2 py-0.5 rounded-md bg-brand-100 text-brand-700 font-semibold uppercase">
+          <span className="text-[11px] px-2 py-0.5 rounded-md bg-brand-100 text-brand-700 font-semibold uppercase truncate">
             {filterLabel}
           </span>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5 ml-auto">
           {isClipping && (
-            <span className="flex items-center gap-1 text-[11px] font-semibold text-accent-orange bg-accent-orange-soft px-2 py-0.5 rounded-md">
-              <AlertCircle className="w-3.5 h-3.5" />
+            <span className="flex items-center gap-1 text-[11px] font-semibold text-amber-900 bg-accent-orange-soft border border-accent-orange/30 px-2 py-0.5 rounded-md">
+              <AlertCircle className="w-3.5 h-3.5 text-accent-orange" />
               Clip
             </span>
           )}
@@ -260,18 +259,18 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
                 type="button"
                 onClick={() => setZoomLevel((z) => Math.max(1, z - 1))}
                 disabled={zoomLevel <= 1}
-                className="p-1 rounded hover:bg-slate-100 disabled:opacity-30 touch-target flex items-center justify-center"
+                className="p-1.5 rounded-lg hover:bg-slate-100 disabled:opacity-35 min-h-[36px] min-w-[36px] flex items-center justify-center transition-colors"
                 title="Zoom Out Waveform"
                 aria-label="Zoom Out"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
               </button>
-              <span className="text-[11px] font-mono font-medium">{zoomLevel}x</span>
+              <span className="text-[11px] font-mono font-semibold tabular-nums">{zoomLevel}x</span>
               <button
                 type="button"
                 onClick={() => setZoomLevel((z) => Math.min(4, z + 1))}
                 disabled={zoomLevel >= 4}
-                className="p-1 rounded hover:bg-slate-100 disabled:opacity-30 touch-target flex items-center justify-center"
+                className="p-1.5 rounded-lg hover:bg-slate-100 disabled:opacity-35 min-h-[36px] min-w-[36px] flex items-center justify-center transition-colors"
                 title="Zoom In Waveform"
                 aria-label="Zoom In"
               >
@@ -280,10 +279,10 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             </div>
           )}
 
-          <div className="font-mono text-xs font-semibold text-navy-primary">
+          <div className="font-mono text-xs font-semibold text-navy-primary tabular-nums">
             {isLive ? (
-              <span className="text-accent-green flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-accent-green animate-ping" />
+              <span className="text-accent-green flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-accent-green animate-ping" aria-hidden="true" />
                 STREAMING
               </span>
             ) : (
@@ -299,8 +298,6 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
       <canvas
         ref={canvasRef}
         onClick={handleCanvasClick}
-        onMouseEnter={() => setIsHovering(true)}
-        onMouseLeave={() => setIsHovering(false)}
         style={{ height: `${height}px` }}
         className={`w-full block ${!isLive ? 'cursor-pointer' : ''}`}
         aria-label="Phonocardiogram acoustic waveform display"

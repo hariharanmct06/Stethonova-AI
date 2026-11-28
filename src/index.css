@@ -14,6 +14,17 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     touch-action: manipulation;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  /* Accessible keyboard focus indicators */
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #1565D8;
+    outline-offset: 2px;
   }
 
   /* Custom scrollbars that feel native */
@@ -33,6 +44,20 @@
   }
 }
 
+@layer components {
+  .clinical-card {
+    @apply bg-surface rounded-2xl border border-border shadow-card;
+  }
+
+  .clinical-input {
+    @apply w-full min-h-[44px] px-3.5 py-2.5 bg-background border border-border rounded-xl text-sm sm:text-xs text-navy-primary placeholder:text-navy-muted focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors;
+  }
+
+  .clinical-label {
+    @apply block text-xs font-semibold text-navy-primary mb-1.5;
+  }
+}
+
 @layer utilities {
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -44,13 +69,134 @@
     min-height: 44px;
     min-width: 44px;
   }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle UI & startup animations */
+@keyframes stnFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes stnSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes stnDrawStroke {
+  0% {
+    stroke-dashoffset: var(--stn-dash, 260);
+    opacity: 0.25;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes stnFadeReveal {
+  0%,
+  55% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes stnChestpiecePulse {
+  0%,
+  55% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  72% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+.animate-in {
+  animation: stnFadeIn 180ms ease-out both;
+}
+
+.animate-slide-up {
+  animation: stnSlideUp 200ms ease-out both;
+}
+
+.stn-draw-blue {
+  --stn-dash: 240;
+  stroke-dasharray: 240;
+  stroke-dashoffset: 240;
+  animation: stnDrawStroke 950ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards;
+}
+
+.stn-draw-green {
+  --stn-dash: 220;
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+  animation: stnDrawStroke 950ms cubic-bezier(0.22, 1, 0.36, 1) 360ms forwards;
+}
+
+.stn-chestpiece-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stnFadeReveal 1250ms ease-out forwards;
+}
+
+.stn-chestpiece-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stnChestpiecePulse 1550ms ease-out 700ms infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
+  *,
+  ::before,
+  ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .stn-draw-blue,
+  .stn-draw-green {
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+    animation: none !important;
+  }
+
+  .stn-chestpiece-core {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  .stn-chestpiece-pulse {
+    opacity: 0.35 !important;
+    transform: none !important;
+    animation: none !important;
   }
 }

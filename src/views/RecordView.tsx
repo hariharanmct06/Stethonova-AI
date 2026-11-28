@@ -5,11 +5,10 @@ import {
   ListeningFilter,
   Patient,
   Recording,
-  SignalQuality,
   TransportState,
   TransportType,
 } from '../types/stethonova';
-import { HEART_SITES, LUNG_SITES, LISTENING_FILTERS } from '../constants/auscultation';
+import { HEART_SITES, LUNG_SITES } from '../constants/auscultation';
 import { DeviceManager } from '../services/DeviceManager';
 import {
   encodeWAV,
@@ -27,14 +26,10 @@ import {
   Wind,
   Square,
   Play,
-  RotateCcw,
   Save,
   Trash2,
   AlertCircle,
-  Radio,
   Clock,
-  Sparkles,
-  CheckCircle2,
 } from 'lucide-react';
 
 interface RecordViewProps {
@@ -272,16 +267,19 @@ export const RecordView: React.FC<RecordViewProps> = ({
 
   return (
     <div className="flex-1 flex flex-col min-h-full">
-      <main className="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6">
         {/* Top Header & Patient Selection Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface p-4 rounded-2xl border border-border shadow-subtle">
-          <div className="flex items-center gap-3">
-            <label className="text-xs font-bold text-navy-secondary">Patient:</label>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-surface p-4 sm:p-5 rounded-2xl border border-border shadow-subtle">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0">
+            <label htmlFor="record-patient-select" className="text-xs font-bold text-navy-secondary shrink-0">
+              Active Patient:
+            </label>
             <select
+              id="record-patient-select"
               value={selectedPatientId}
               onChange={(e) => onSelectPatientId(e.target.value)}
               disabled={recordState === 'recording'}
-              className="bg-background border border-border rounded-xl px-3 py-1.5 text-xs font-bold text-navy-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="min-h-[44px] bg-background border border-border rounded-xl px-3.5 py-2 text-xs font-bold text-navy-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
             >
               {patients.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -292,31 +290,37 @@ export const RecordView: React.FC<RecordViewProps> = ({
           </div>
 
           {/* Exam Mode Toggle: Heart vs Lungs */}
-          <div className="flex items-center bg-background p-1 rounded-xl border border-border">
+          <div
+            className="grid grid-cols-2 md:flex items-center bg-background p-1 rounded-xl border border-border w-full md:w-auto"
+            role="group"
+            aria-label="Auscultation exam mode"
+          >
             <button
               type="button"
               onClick={() => handleToggleExamType('heart')}
               disabled={recordState === 'recording'}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              aria-pressed={examType === 'heart'}
+              className={`min-h-[40px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all ${
                 examType === 'heart'
                   ? 'bg-surface text-red-600 shadow-sm'
                   : 'text-navy-secondary hover:text-navy-primary'
               }`}
             >
-              <Heart className="w-3.5 h-3.5 fill-current" />
+              <Heart className="w-3.5 h-3.5 fill-current shrink-0" />
               <span>Heart (Cardiac)</span>
             </button>
             <button
               type="button"
               onClick={() => handleToggleExamType('lungs')}
               disabled={recordState === 'recording'}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              aria-pressed={examType === 'lungs'}
+              className={`min-h-[40px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all ${
                 examType === 'lungs'
                   ? 'bg-surface text-primary shadow-sm'
                   : 'text-navy-secondary hover:text-navy-primary'
               }`}
             >
-              <Wind className="w-3.5 h-3.5" />
+              <Wind className="w-3.5 h-3.5 shrink-0" />
               <span>Lungs (Pulmonary)</span>
             </button>
           </div>
@@ -324,11 +328,11 @@ export const RecordView: React.FC<RecordViewProps> = ({
 
         {/* Dropped Connection Alert */}
         {interruptedAlert && (
-          <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 text-xs text-amber-900 flex items-start gap-2.5">
+          <div className="bg-accent-orange-soft border border-accent-orange/40 rounded-2xl p-4 text-xs text-amber-950 flex items-start gap-3">
             <AlertCircle className="w-4 h-4 text-accent-orange shrink-0 mt-0.5" />
             <div>
               <p className="font-bold">Hardware Connection Interrupted Mid-Auscultation</p>
-              <p className="mt-0.5">
+              <p className="mt-1 leading-relaxed">
                 The device disconnected during acquisition. Stethonova AI preserved the captured segment ({capturedRecording?.durationSeconds}s) and marked it incomplete. You may save or discard below.
               </p>
             </div>
@@ -343,12 +347,13 @@ export const RecordView: React.FC<RecordViewProps> = ({
               <span className="font-bold text-navy-secondary uppercase tracking-wider text-[11px]">
                 Exam Workflow
               </span>
-              <div className="flex items-center gap-1 bg-surface rounded-lg p-0.5 border border-border">
+              <div className="flex items-center gap-1 bg-surface rounded-xl p-1 border border-border" role="group" aria-label="Workflow mode">
                 <button
                   type="button"
                   onClick={() => setWorkflowMode('guided')}
-                  className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
-                    workflowMode === 'guided' ? 'bg-primary text-white' : 'text-navy-secondary'
+                  aria-pressed={workflowMode === 'guided'}
+                  className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                    workflowMode === 'guided' ? 'bg-primary text-white shadow-sm' : 'text-navy-secondary hover:text-navy-primary'
                   }`}
                 >
                   Guided Tour
@@ -356,8 +361,9 @@ export const RecordView: React.FC<RecordViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setWorkflowMode('free')}
-                  className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
-                    workflowMode === 'free' ? 'bg-primary text-white' : 'text-navy-secondary'
+                  aria-pressed={workflowMode === 'free'}
+                  className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                    workflowMode === 'free' ? 'bg-primary text-white shadow-sm' : 'text-navy-secondary hover:text-navy-primary'
                   }`}
                 >
                   Free Pick
@@ -381,11 +387,11 @@ export const RecordView: React.FC<RecordViewProps> = ({
             {/* Live or Static Review Waveform */}
             {recordState === 'review' && capturedRecording ? (
               <div className="space-y-4">
-                <div className="bg-surface rounded-2xl border border-border p-4 shadow-card space-y-3">
-                  <div className="flex items-center justify-between">
+                <div className="bg-surface rounded-2xl border border-border p-4 sm:p-5 shadow-card space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div>
                       <span className="text-xs font-bold text-primary">Recorded Phonocardiogram</span>
-                      <h3 className="text-sm font-bold text-navy-primary mt-0.5">
+                      <h3 className="text-base font-extrabold text-navy-primary mt-0.5">
                         {capturedRecording.siteLabel}
                       </h3>
                     </div>
@@ -410,25 +416,26 @@ export const RecordView: React.FC<RecordViewProps> = ({
                 </div>
 
                 {/* Clinician Note Entry & Save Actions */}
-                <div className="bg-surface rounded-2xl border border-border p-4 shadow-card space-y-3">
-                  <label className="block text-xs font-bold text-navy-primary">
+                <div className="bg-surface rounded-2xl border border-border p-4 sm:p-5 shadow-card space-y-3">
+                  <label htmlFor="record-clinician-notes" className="clinical-label mb-0">
                     Clinician Auscultation Notes
                   </label>
                   <textarea
+                    id="record-clinician-notes"
                     rows={2}
                     value={clinicianNotes}
                     onChange={(e) => setClinicianNotes(e.target.value)}
                     placeholder="Enter immediate auscultation observations for this encounter..."
-                    className="w-full p-3 bg-background border border-border rounded-xl text-xs text-navy-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="clinical-input min-h-[76px]"
                   />
 
                   <div className="flex items-center justify-between gap-3 pt-2">
                     <button
                       type="button"
                       onClick={handleDiscard}
-                      className="px-4 py-2.5 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold transition-all active:scale-95 flex items-center gap-1.5 touch-target"
+                      className="px-4 py-2.5 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold transition-all active:scale-95 flex items-center gap-2 touch-target"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-4 h-4 shrink-0" />
                       <span>Discard</span>
                     </button>
 
@@ -436,9 +443,9 @@ export const RecordView: React.FC<RecordViewProps> = ({
                       type="button"
                       onClick={handleSave}
                       disabled={isSaving}
-                      className="px-6 py-2.5 rounded-xl bg-accent-green hover:bg-accent-green-hover text-white text-xs font-bold shadow-md transition-all active:scale-95 flex items-center gap-1.5 touch-target"
+                      className="px-6 py-2.5 rounded-xl bg-accent-green hover:bg-accent-green-hover text-white text-xs font-bold shadow-md transition-all active:scale-95 flex items-center gap-2 touch-target"
                     >
-                      <Save className="w-4 h-4" />
+                      <Save className="w-4 h-4 shrink-0" />
                       <span>{isSaving ? 'Saving...' : 'Save to Encounter'}</span>
                     </button>
                   </div>
@@ -446,8 +453,8 @@ export const RecordView: React.FC<RecordViewProps> = ({
               </div>
             ) : (
               /* Live Oscilloscope Workspace */
-              <div className="bg-surface rounded-2xl border border-border p-5 shadow-card space-y-4">
-                <div className="flex items-center justify-between">
+              <div className="bg-surface rounded-2xl border border-border p-5 sm:p-6 shadow-card space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <span className="text-xs font-bold text-navy-secondary">Active Landmark</span>
                     <h3 className="text-base font-extrabold text-navy-primary mt-0.5">
@@ -456,15 +463,16 @@ export const RecordView: React.FC<RecordViewProps> = ({
                   </div>
 
                   {/* Preset Duration Selector */}
-                  <div className="flex items-center gap-1 bg-background p-1 rounded-xl border border-border">
-                    <Clock className="w-3.5 h-3.5 text-navy-muted ml-1" />
+                  <div className="flex items-center gap-1 bg-background p-1 rounded-xl border border-border self-start sm:self-auto" role="group" aria-label="Recording duration">
+                    <Clock className="w-3.5 h-3.5 text-navy-muted ml-1.5 mr-0.5" aria-hidden="true" />
                     {[15, 30, 60].map((dur) => (
                       <button
                         key={dur}
                         type="button"
                         onClick={() => setTargetDuration(dur)}
                         disabled={recordState === 'recording'}
-                        className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all ${
+                        aria-pressed={targetDuration === dur}
+                        className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all ${
                           targetDuration === dur
                             ? 'bg-primary text-white shadow-sm'
                             : 'text-navy-secondary hover:text-navy-primary'
@@ -487,15 +495,15 @@ export const RecordView: React.FC<RecordViewProps> = ({
 
                 {/* Recording Progress & Action Trigger */}
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
-                  <div className="text-xs text-navy-secondary flex items-center gap-2">
-                    <span className="font-mono text-sm font-extrabold text-navy-primary">
+                  <div className="text-xs text-navy-secondary flex items-center gap-2 tabular-nums">
+                    <span className="font-mono text-base font-extrabold text-navy-primary">
                       {elapsedSeconds.toFixed(1)}s
                     </span>
                     <span>/</span>
                     <span className="font-mono text-xs">{targetDuration}s</span>
                     {recordState === 'recording' && (
-                      <span className="flex items-center gap-1 text-accent-orange font-bold text-xs ml-2">
-                        <span className="w-2 h-2 rounded-full bg-accent-orange animate-ping" />
+                      <span className="flex items-center gap-1.5 text-accent-orange font-bold text-xs ml-2">
+                        <span className="w-2 h-2 rounded-full bg-accent-orange animate-ping" aria-hidden="true" />
                         RECORDING
                       </span>
                     )}
@@ -507,7 +515,7 @@ export const RecordView: React.FC<RecordViewProps> = ({
                       onClick={() => stopRecordingAndPrepareReview(false)}
                       className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-accent-orange hover:bg-accent-orange-hover text-white text-xs font-extrabold shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2 touch-target"
                     >
-                      <Square className="w-4 h-4 fill-current" />
+                      <Square className="w-4 h-4 fill-current shrink-0" />
                       <span>Stop &amp; Review</span>
                     </button>
                   ) : (
@@ -516,7 +524,7 @@ export const RecordView: React.FC<RecordViewProps> = ({
                       onClick={startRecordingSession}
                       className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-extrabold shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2 touch-target"
                     >
-                      <Play className="w-4 h-4 fill-current ml-0.5" />
+                      <Play className="w-4 h-4 fill-current ml-0.5 shrink-0" />
                       <span>Start Auscultation Recording</span>
                     </button>
                   )}
