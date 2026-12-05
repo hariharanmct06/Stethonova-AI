@@ -7,19 +7,26 @@ import {
   CheckCircle2,
   FileDown,
   GitCompare,
+  Heart,
+  Play,
   Radio,
+  Save,
   ShieldCheck,
   Sparkles,
+  Square,
   Stethoscope,
   Users,
   Wifi,
+  Wind,
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { MandatoryCredit } from '../components/MandatoryCredit';
 
+export type WelcomeFinishAction = 'skip' | 'explore' | 'connect' | 'demo';
+
 interface WelcomeViewProps {
-  /** Called immediately when the user skips the tour or clicks Get Started */
-  onComplete: () => void;
+  /** Called immediately when the user skips, selects a Slide 6 action, or finishes with Get Started */
+  onComplete: (action: WelcomeFinishAction) => void;
 }
 
 interface TourSlide {
@@ -33,90 +40,99 @@ interface TourSlide {
 const TOUR_SLIDES: TourSlide[] = [
   {
     id: 'welcome',
-    stepBadge: 'Overview',
-    title: 'Welcome to StethoNova AI',
+    stepBadge: 'Welcome',
+    title: 'Welcome to StethoNova',
     description:
-      'A calm, structured clinical companion built for digital ESP32 auscultation, clear phonocardiogram (PCG) listening, and organised patient records.',
+      'StethoNova AI helps you connect your digital stethoscope, listen clearly to heart and lung sounds, record encounters, and follow cardiac trends over time.',
     highlights: [
       {
-        label: 'Digital Stethoscope Workflow',
-        detail: 'Stream live acoustic audio from your ESP32 hardware or explore demo mode anytime.',
+        label: 'What this quick tour covers',
+        detail: 'How to connect your StethoNova device, listen live, save playback recordings, and view heart tracking.',
       },
       {
-        label: 'PCG Waveforms & Filtering',
-        detail: 'Inspect authentic acoustic waveforms with Bell, Diaphragm, Pulmonary, and Extended filters.',
-      },
-      {
-        label: 'Organised Encounter History',
-        detail: 'Track longitudinal visits per patient and export clinical PDF summaries.',
+        label: 'Built for everyday ease',
+        detail: 'Designed cleanly for both mobile phones and clinical laptops — always with a Demo mode option if hardware is not nearby.',
       },
     ],
   },
   {
     id: 'connect',
-    stepBadge: 'Hardware & Status',
-    title: 'Connect Your Stethoscope',
+    stepBadge: 'Device Setup',
+    title: 'Connect Your StethoNova',
     description:
-      'Pair your ESP32 digital stethoscope in Device & IoT, or tap the live status badge in the top header at any time to manage your connection.',
+      'Power on your StethoNova ESP32-S3 device and keep it nearby. Tap “Connect My StethoNova” on the Home screen or open the Device & IoT tab.',
     highlights: [
       {
-        label: 'Choose Your Transport',
-        detail: 'Connect over Bluetooth LE, Wi‑Fi WebSocket, or switch immediately to Demo Mode.',
+        label: 'Supported hardware connections',
+        detail: 'Pair over Web Bluetooth (Chrome/Edge for STETHO- devices), Native BLE in mobile builds, or Wi‑Fi WebSocket.',
       },
       {
-        label: 'Clear Live Status Indicators',
-        detail: 'Recognise Disconnected, Connecting..., Connected, and Streaming PCG states at a glance.',
+        label: 'Clear connection feedback',
+        detail: 'Follow Disconnected, Searching..., Connecting..., Connected, and Connection Failed states with built-in retry controls.',
       },
     ],
   },
   {
-    id: 'record',
-    stepBadge: 'Capture & Playback',
-    title: 'Record and Listen',
+    id: 'listen',
+    stepBadge: 'Hear & Listen',
+    title: 'Listen to Heart and Lung Sounds',
     description:
-      'Open Record PCG to select an auscultation mode, place the chestpiece at an anatomical landmark, and monitor live waveforms before playback.',
+      'Tap “Hear / Listen” on Home, “Record PCG” in the sidebar, or the center “Rec” button on mobile to open the listening studio.',
     highlights: [
       {
-        label: 'Cardiac & Pulmonary Landmarks',
-        detail: 'Toggle between Cardiac and Pulmonary capture and tag exact chestpiece sites.',
+        label: 'Heart (Cardiac) & Lungs (Pulmonary)',
+        detail: 'Switch exam modes at the top and choose anatomical spots using Guided Tour or Free Pick.',
       },
       {
-        label: 'Acoustic Playback Filters',
-        detail: 'Scrub saved waveforms with Bell, Diaphragm, Pulmonary, and Extended frequency filters.',
+        label: 'Acoustic Listening Filters',
+        detail: 'Focus on specific frequency bands using Bell (heart low), Diaphragm (heart high), Pulmonary, or Extended.',
       },
     ],
   },
   {
-    id: 'ai',
-    stepBadge: 'Clinical Screening',
-    title: 'Explore AI Insights',
+    id: 'record-playback',
+    stepBadge: 'Record & Play Back',
+    title: 'Record and Play Back',
     description:
-      'Open any saved recording and select Run Analysis inside Acoustic Analysis & Findings to review automated observations alongside signal quality.',
+      'Capture crisp recordings directly inside Record PCG, listen back right away, and save each visit cleanly to a patient encounter.',
     highlights: [
       {
-        label: 'Signal Quality & Cadence',
-        detail: 'Review Acoustic Signal Quality and calculated BPM rate side by side.',
+        label: 'Start & Stop Recording',
+        detail: 'Pick a duration (15s, 30s, or 60s), tap “Start Auscultation Recording”, then tap “Stop & Review” anytime.',
       },
       {
-        label: 'Transparent Result Labels',
-        detail: 'Clearly separates Sample AI Result from live endpoints and shows AI Analysis Not Configured when offline.',
+        label: 'Replay, Notes & Save',
+        detail: 'Play back with scrubbing and listening filters, add Clinician Auscultation Notes, and tap “Save to Encounter”.',
       },
     ],
   },
   {
-    id: 'history',
-    stepBadge: 'Records & Export',
-    title: 'Keep Patient History Organised',
+    id: 'tracking-history',
+    stepBadge: 'Tracking & History',
+    title: 'Heart Tracking and Patient History',
     description:
-      'Browse existing and newly recorded patient visits inside Patients, compare sessions in Comparison, and generate shareable PDF reports.',
+      'Access your saved recordings, estimated heart rate cadence (BPM), and longitudinal comparisons anytime from Home or navigation.',
     highlights: [
       {
-        label: 'Longitudinal Patient Encounters',
-        detail: 'Review preloaded sample cases and your own recorded clinical visits chronologically.',
+        label: 'Patients & Saved Recordings',
+        detail: 'Review visit history, Acoustic Signal Quality, Calculated Cardiac Cadence (BPM), Run Analysis, and Export PDF Report.',
       },
       {
-        label: 'Comparison & PDF Export',
-        detail: 'Inspect side-by-side recordings in Comparison or tap Export PDF Report on any visit.',
+        label: 'Auscultation Comparison (Heart Tracking)',
+        detail: 'Compare two saved recordings side by side in Comparison across All Recordings, Heart, or Lungs.',
+      },
+    ],
+  },
+  {
+    id: 'ready',
+    stepBadge: 'All Set',
+    title: 'You’re Ready',
+    description:
+      'Choose how you would like to begin. You can replay this guide anytime from “Help & App Tour” on Home or in Settings.',
+    highlights: [
+      {
+        label: 'Honest Demo Labelling',
+        detail: 'Sample data and simulated hardware are always labelled “Demo” — never presented as live device readings.',
       },
     ],
   },
@@ -124,12 +140,15 @@ const TOUR_SLIDES: TourSlide[] = [
 
 const TOTAL_SLIDES = TOUR_SLIDES.length;
 
-/** Static read-only preview visuals illustrating each screen without mutating app state */
-const SlidePreviewPanel: React.FC<{ slideIndex: number }> = ({ slideIndex }) => {
+/** Static read-only preview visuals illustrating real app screens & controls */
+const SlidePreviewPanel: React.FC<{
+  slideIndex: number;
+  onFinishAction: (action: WelcomeFinishAction) => void;
+}> = ({ slideIndex, onFinishAction }) => {
   switch (slideIndex) {
     case 0:
       return (
-        <div className="h-full flex flex-col items-center justify-center text-center p-3.5 sm:p-5 bg-white rounded-2xl border border-border shadow-subtle">
+        <div className="h-full flex flex-col items-center justify-center text-center p-4 sm:p-5 bg-white rounded-2xl border border-border shadow-subtle">
           <BrandLogo
             variant="full"
             surface="white"
@@ -139,18 +158,18 @@ const SlidePreviewPanel: React.FC<{ slideIndex: number }> = ({ slideIndex }) => 
           <p className="mt-2 sm:mt-3 text-xs sm:text-sm font-bold text-primary">
             Smart Listening. Clearer Insights.
           </p>
-          <div className="mt-3 sm:mt-5 grid grid-cols-3 gap-2 w-full">
-            <div className="rounded-xl bg-primary-soft/60 border border-primary/15 p-2 sm:p-2.5 flex flex-col items-center gap-1">
+          <div className="mt-3.5 sm:mt-5 grid grid-cols-3 gap-2 w-full">
+            <div className="rounded-xl bg-primary-soft/65 border border-primary/20 p-2 sm:p-2.5 flex flex-col items-center gap-1">
               <Radio className="w-4 h-4 text-primary" />
-              <span className="text-[11px] font-bold text-navy-primary leading-tight">ESP32 Ready</span>
+              <span className="text-[11px] font-bold text-navy-primary leading-tight">Connect</span>
             </div>
-            <div className="rounded-xl bg-emerald-50 border border-emerald-200/70 p-2 sm:p-2.5 flex flex-col items-center gap-1">
-              <Activity className="w-4 h-4 text-accent-green" />
-              <span className="text-[11px] font-bold text-navy-primary leading-tight">PCG Audio</span>
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200/80 p-2 sm:p-2.5 flex flex-col items-center gap-1">
+              <Stethoscope className="w-4 h-4 text-accent-green" />
+              <span className="text-[11px] font-bold text-navy-primary leading-tight">Hear &amp; Record</span>
             </div>
-            <div className="rounded-xl bg-accent-orange-soft border border-accent-orange/25 p-2 sm:p-2.5 flex flex-col items-center gap-1">
-              <Users className="w-4 h-4 text-accent-orange" />
-              <span className="text-[11px] font-bold text-navy-primary leading-tight">History Log</span>
+            <div className="rounded-xl bg-accent-orange-soft border border-accent-orange/30 p-2 sm:p-2.5 flex flex-col items-center gap-1">
+              <GitCompare className="w-4 h-4 text-accent-orange" />
+              <span className="text-[11px] font-bold text-navy-primary leading-tight">Track History</span>
             </div>
           </div>
         </div>
@@ -158,53 +177,53 @@ const SlidePreviewPanel: React.FC<{ slideIndex: number }> = ({ slideIndex }) => 
 
     case 1:
       return (
-        <div className="h-full flex flex-col justify-between p-4 sm:p-5 bg-white rounded-2xl border border-border shadow-subtle space-y-4">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-border/80">
-            <span className="text-xs font-bold text-navy-secondary uppercase tracking-wider">
-              Connection Status
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-accent-green border border-emerald-200">
-              <span className="w-2 h-2 rounded-full bg-accent-green" />
-              Connected
+        <div className="h-full flex flex-col justify-between p-4 sm:p-5 bg-white rounded-2xl border border-border shadow-subtle space-y-3.5">
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-border/80">
+            <span className="text-xs font-bold text-navy-primary">Home &amp; Device &amp; IoT</span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary text-white">
+              <Bluetooth className="w-3 h-3" />
+              Connect My StethoNova
             </span>
           </div>
 
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between p-3 rounded-xl bg-primary-soft/50 border border-primary/20">
-              <div className="flex items-center gap-2.5">
-                <Bluetooth className="w-4 h-4 text-primary shrink-0" />
-                <div>
-                  <p className="text-xs font-bold text-navy-primary">Bluetooth LE</p>
-                  <p className="text-[11px] text-navy-secondary">ESP32 Direct Pairing</p>
-                </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="p-2.5 rounded-xl bg-primary-soft/50 border border-primary/20 flex items-center gap-2.5">
+              <Bluetooth className="w-4 h-4 text-primary shrink-0" />
+              <div>
+                <p className="text-xs font-bold text-navy-primary">Web / Native BLE</p>
+                <p className="text-[11px] text-navy-secondary">Power on ESP32-S3 nearby</p>
               </div>
-              <span className="text-[11px] font-bold text-primary">BLE</span>
             </div>
-
-            <div className="flex items-center justify-between p-3 rounded-xl bg-background border border-border">
-              <div className="flex items-center gap-2.5">
-                <Wifi className="w-4 h-4 text-accent-green shrink-0" />
-                <div>
-                  <p className="text-xs font-bold text-navy-primary">Wi‑Fi WebSocket</p>
-                  <p className="text-[11px] text-navy-secondary">Local Stream Socket</p>
-                </div>
+            <div className="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 flex items-center gap-2.5">
+              <Wifi className="w-4 h-4 text-accent-green shrink-0" />
+              <div>
+                <p className="text-xs font-bold text-navy-primary">Wi‑Fi WebSocket</p>
+                <p className="text-[11px] text-navy-secondary">Local ws:// stream</p>
               </div>
-              <span className="text-[11px] font-semibold text-navy-muted">WS</span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-accent-orange-soft text-amber-900 border border-accent-orange/35">
-              <span className="w-2 h-2 rounded-full bg-accent-orange" />
-              Streaming PCG
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-navy-muted block">
+              Device Status States
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-navy-secondary border border-border">
-              <span className="w-2 h-2 rounded-full bg-slate-400" />
-              Disconnected
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-primary border border-blue-200">
-              Demo Mode
-            </span>
+            <div className="flex flex-wrap gap-1.5">
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-navy-secondary border border-border">
+                Disconnected
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary-soft text-primary border border-primary/30">
+                Searching...
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary-soft text-primary border border-primary/30">
+                Connecting...
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-accent-green border border-emerald-200">
+                Connected
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200">
+                Connection Failed
+              </span>
+            </div>
           </div>
         </div>
       );
@@ -215,41 +234,44 @@ const SlidePreviewPanel: React.FC<{ slideIndex: number }> = ({ slideIndex }) => 
           <div className="flex items-center justify-between gap-2">
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-navy-primary">
               <Stethoscope className="w-4 h-4 text-primary" />
-              <span>Record PCG Preview</span>
+              <span>Record PCG (Hear / Listen)</span>
             </div>
             <div className="flex items-center gap-1 text-[11px] font-bold">
-              <span className="px-2 py-0.5 rounded-md bg-primary text-white">Cardiac</span>
-              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-navy-secondary">Pulmonary</span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-50 text-red-600 border border-red-200">
+                <Heart className="w-3 h-3 fill-current" /> Heart
+              </span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-navy-secondary">
+                <Wind className="w-3 h-3" /> Lungs
+              </span>
             </div>
           </div>
 
-          {/* Static read-only PCG waveform illustration */}
-          <div className="rounded-xl bg-[#F8FAFC] border border-border p-3">
-            <svg viewBox="0 0 260 64" className="w-full h-16" fill="none" aria-hidden="true">
-              <line x1="0" y1="32" x2="260" y2="32" stroke="#DCE5F1" strokeWidth="1" strokeDasharray="3 3" />
+          <div className="rounded-xl bg-background border border-border p-3 space-y-2">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-bold text-navy-primary">Guided Tour • Free Pick</span>
+              <span className="font-mono text-primary font-semibold">Mitral Area</span>
+            </div>
+            <svg viewBox="0 0 260 48" className="w-full h-12" fill="none" aria-hidden="true">
+              <line x1="0" y1="24" x2="260" y2="24" stroke="#DCE5F1" strokeWidth="1" strokeDasharray="3 3" />
               <path
-                d="M4 32 H34 L39 14 L43 52 L48 22 L52 36 L58 32 H74 L78 22 L82 43 L86 28 L90 32 H122 L127 12 L131 54 L136 20 L140 37 L146 32 H164 L168 23 L172 42 L176 29 L180 32 H212 L217 15 L221 50 L226 23 L230 35 L236 32 H256"
+                d="M4 24 H34 L39 10 L43 40 L48 16 L52 28 L58 24 H76 L80 16 L84 34 L88 21 L92 24 H126 L131 9 L135 41 L140 15 L144 29 L150 24 H170 L174 17 L178 33 L182 22 L186 24 H220 L225 11 L229 38 L234 17 L238 27 L244 24 H256"
                 stroke="#1565D8"
-                strokeWidth="2.2"
+                strokeWidth="2.1"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             </svg>
-            <div className="mt-1 flex items-center justify-between text-[11px] font-mono text-navy-muted">
-              <span>Mitral Area</span>
-              <span>S1 – S2 Cadence</span>
-            </div>
           </div>
 
           <div className="space-y-1.5">
             <span className="text-[11px] font-bold text-navy-secondary uppercase tracking-wider block">
-              Listening Filters
+              Acoustic Listening Filters
             </span>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-4 gap-1.5 text-center">
               {['Bell', 'Diaphragm', 'Pulmonary', 'Extended'].map((filter, idx) => (
                 <span
                   key={filter}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                  className={`px-2 py-1.5 rounded-lg text-[11px] font-bold border truncate ${
                     idx === 0
                       ? 'bg-primary-soft text-primary border-primary/30'
                       : 'bg-slate-50 text-navy-secondary border-border'
@@ -265,91 +287,135 @@ const SlidePreviewPanel: React.FC<{ slideIndex: number }> = ({ slideIndex }) => 
 
     case 3:
       return (
-        <div className="h-full flex flex-col justify-between p-4 sm:p-5 bg-white rounded-2xl border border-border shadow-subtle space-y-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-primary" />
-              <span className="text-xs font-bold text-navy-primary">Acoustic Analysis &amp; Findings</span>
-            </div>
-            <span className="px-2.5 py-1 rounded-lg bg-primary text-white text-[11px] font-bold">
-              Run Analysis
+        <div className="h-full flex flex-col justify-between p-4 sm:p-5 bg-white rounded-2xl border border-border shadow-subtle space-y-3">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/80">
+            <span className="text-xs font-bold text-navy-primary">Recording Workflow</span>
+            <span className="text-[11px] font-mono font-bold text-navy-secondary bg-background px-2 py-0.5 rounded-md border border-border">
+              15s • 30s • 60s
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="rounded-xl bg-background border border-border p-3">
-              <span className="text-[11px] font-semibold text-navy-muted block">Acoustic Signal Quality</span>
-              <span className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-accent-green">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Good Signal
+          <div className="space-y-2 text-xs">
+            <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-primary-soft/55 border border-primary/20">
+              <span className="font-bold text-navy-primary">1. Start Capture</span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary text-white text-[11px] font-bold shrink-0">
+                <Play className="w-3 h-3 fill-current" />
+                Start Auscultation
               </span>
             </div>
-            <div className="rounded-xl bg-background border border-border p-3">
-              <span className="text-[11px] font-semibold text-navy-muted block">Calculated Cadence</span>
-              <span className="mt-1 inline-block text-sm font-extrabold font-mono text-navy-primary">
-                72 BPM
-              </span>
-            </div>
-          </div>
 
-          <div className="rounded-xl bg-background border border-border p-3 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-accent-orange-soft text-amber-900 border border-accent-orange/35">
-                Sample AI Result
-              </span>
-              <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-navy-secondary border border-border">
-                AI Analysis Not Configured
+            <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-accent-orange-soft/70 border border-accent-orange/30">
+              <span className="font-bold text-navy-primary">2. Review Live</span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-orange text-white text-[11px] font-bold shrink-0">
+                <Square className="w-3 h-3 fill-current" />
+                Stop &amp; Review
               </span>
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-900">
-              <ShieldCheck className="w-3.5 h-3.5 text-accent-orange shrink-0" />
-              <span>Prototype – clinician review required</span>
+
+            <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+              <span className="font-bold text-navy-primary">3. Replay &amp; Save</span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-green text-white text-[11px] font-bold shrink-0">
+                <Save className="w-3 h-3" />
+                Save to Encounter
+              </span>
             </div>
           </div>
         </div>
       );
 
     case 4:
-    default:
       return (
-        <div className="h-full flex flex-col justify-between p-4 sm:p-5 bg-white rounded-2xl border border-border shadow-subtle space-y-3.5">
-          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-border/80">
-            <div className="flex items-center gap-2">
+        <div className="h-full flex flex-col justify-between p-4 sm:p-5 bg-white rounded-2xl border border-border shadow-subtle space-y-3">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/80">
+            <div className="flex items-center gap-1.5">
               <Users className="w-4 h-4 text-primary" />
-              <span className="text-xs font-bold text-navy-primary">Patient History &amp; Visits</span>
+              <span className="text-xs font-bold text-navy-primary">Patients &amp; Comparison</span>
             </div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-primary">
-              <GitCompare className="w-3.5 h-3.5" />
-              Comparison
+            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-accent-orange-soft text-amber-900 border border-accent-orange/35">
+              Demo Labelled
             </span>
           </div>
 
-          <div className="space-y-2">
-            <div className="p-3 rounded-xl bg-background border border-border flex items-center justify-between gap-2">
-              <div>
-                <p className="text-xs font-bold text-navy-primary">Longitudinal Visit Timeline</p>
-                <p className="text-[11px] text-navy-secondary mt-0.5">
-                  Aortic &amp; Mitral auscultations • BPM &amp; notes saved
-                </p>
-              </div>
-              <span className="text-[11px] font-mono font-bold text-accent-green bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md shrink-0">
-                Synced
-              </span>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-xl bg-background border border-border p-2.5">
+              <span className="text-[11px] text-navy-muted block">Cardiac Cadence</span>
+              <span className="text-sm font-extrabold font-mono text-navy-primary">72 BPM</span>
             </div>
-
-            <div className="p-3 rounded-xl bg-primary-soft/45 border border-primary/20 flex items-center justify-between gap-2">
-              <div>
-                <p className="text-xs font-bold text-navy-primary">Clinical Summary PDF</p>
-                <p className="text-[11px] text-navy-secondary mt-0.5">
-                  Includes waveform snapshot &amp; acoustic observations
-                </p>
-              </div>
-              <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary text-white text-[11px] font-bold shrink-0">
-                <FileDown className="w-3.5 h-3.5" />
-                Export PDF Report
+            <div className="rounded-xl bg-background border border-border p-2.5">
+              <span className="text-[11px] text-navy-muted block">Signal Quality</span>
+              <span className="text-xs font-bold text-accent-green flex items-center gap-1 mt-0.5">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Verified
               </span>
             </div>
           </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-background border border-border">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-navy-primary">
+              <GitCompare className="w-3.5 h-3.5 text-primary" />
+              <span>Side-by-side Heart Tracking</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-primary-soft text-primary text-[11px] font-bold">
+                <Sparkles className="w-3 h-3" /> Run Analysis
+              </span>
+              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-primary text-white text-[11px] font-bold">
+                <FileDown className="w-3 h-3" /> Export PDF Report
+              </span>
+            </div>
+          </div>
+        </div>
+      );
+
+    case 5:
+    default:
+      return (
+        <div className="h-full flex flex-col justify-center p-4 sm:p-5 bg-white rounded-2xl border border-border shadow-subtle space-y-2.5">
+          <p className="text-xs font-bold text-navy-secondary uppercase tracking-wider">
+            Choose Your Starting Point
+          </p>
+
+          <button
+            type="button"
+            data-testid="tour-ready-connect"
+            onClick={() => onFinishAction('connect')}
+            className="w-full p-3 rounded-xl bg-primary hover:bg-primary-hover text-white text-left flex items-center justify-between gap-3 shadow-sm transition-all active:scale-[0.99] touch-target"
+          >
+            <div className="min-w-0">
+              <span className="text-xs sm:text-sm font-extrabold block">Connect My StethoNova</span>
+              <span className="text-[11px] text-blue-100 block">Open Device &amp; IoT to pair ESP32-S3</span>
+            </div>
+            <Bluetooth className="w-5 h-5 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            data-testid="tour-ready-demo"
+            onClick={() => onFinishAction('demo')}
+            className="w-full p-3 rounded-xl bg-accent-orange-soft hover:bg-amber-100/80 border border-accent-orange/40 text-amber-950 text-left flex items-center justify-between gap-3 transition-all active:scale-[0.99] touch-target"
+          >
+            <div className="min-w-0">
+              <span className="text-xs sm:text-sm font-extrabold block">Try a Demo</span>
+              <span className="text-[11px] text-amber-900 block">
+                Listen with labelled Demo simulator audio
+              </span>
+            </div>
+            <Activity className="w-5 h-5 text-accent-orange shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            data-testid="tour-ready-explore"
+            onClick={() => onFinishAction('explore')}
+            className="w-full p-3 rounded-xl bg-background hover:bg-slate-100 border border-border text-navy-primary text-left flex items-center justify-between gap-3 transition-all active:scale-[0.99] touch-target"
+          >
+            <div className="min-w-0">
+              <span className="text-xs sm:text-sm font-extrabold block">Explore the App</span>
+              <span className="text-[11px] text-navy-secondary block">
+                Go to Home screen shortcuts and sample patients
+              </span>
+            </div>
+            <ShieldCheck className="w-5 h-5 text-accent-green shrink-0" />
+          </button>
         </div>
       );
   }
@@ -357,7 +423,6 @@ const SlidePreviewPanel: React.FC<{ slideIndex: number }> = ({ slideIndex }) => 
 
 export const WelcomeView: React.FC<WelcomeViewProps> = ({ onComplete }) => {
   const [slideIndex, setSlideIndex] = useState(0);
-  const dialogRef = useRef<HTMLDivElement>(null);
   const slideHeadingRef = useRef<HTMLHeadingElement>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -366,9 +431,12 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({ onComplete }) => {
   const isLastSlide = slideIndex === TOTAL_SLIDES - 1;
   const currentSlide = TOUR_SLIDES[slideIndex];
 
-  const handleCloseTour = useCallback(() => {
-    onComplete();
-  }, [onComplete]);
+  const handleAction = useCallback(
+    (action: WelcomeFinishAction) => {
+      onComplete(action);
+    },
+    [onComplete]
+  );
 
   const goToNext = useCallback(() => {
     setSlideIndex((prev) => (prev < TOTAL_SLIDES - 1 ? prev + 1 : prev));
@@ -378,7 +446,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({ onComplete }) => {
     setSlideIndex((prev) => (prev > 0 ? prev - 1 : prev));
   }, []);
 
-  // Capture trigger focus on mount and restore it when the tour closes
+  // Capture trigger focus on mount and restore it cleanly when the tour closes
   useEffect(() => {
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -393,7 +461,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({ onComplete }) => {
     };
   }, []);
 
-  // Move focus cleanly to the active slide heading whenever slide changes (and on open)
+  // Move focus to the active slide heading whenever slide changes (and on open)
   useEffect(() => {
     slideHeadingRef.current?.focus();
   }, [slideIndex]);
@@ -403,7 +471,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({ onComplete }) => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        handleCloseTour();
+        handleAction('skip');
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         goToNext();
@@ -415,7 +483,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({ onComplete }) => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleCloseTour, goToNext, goToPrev]);
+  }, [handleAction, goToNext, goToPrev]);
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     const touch = e.changedTouches[0];
@@ -432,7 +500,6 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({ onComplete }) => {
     const dy = touch.clientY - touchStartRef.current.y;
     touchStartRef.current = null;
 
-    // Require clear horizontal swipe intent so vertical scrolling is unaffected
     if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) {
       if (dx < 0) {
         goToNext();
@@ -445,46 +512,32 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({ onComplete }) => {
   return (
     <div
       data-testid="welcome-tour-overlay"
-      className="fixed inset-0 z-50 flex items-center justify-center sm:p-4 lg:p-6 bg-navy-primary/50 backdrop-blur-sm animate-in"
+      className="fixed inset-0 z-50 flex items-center justify-center sm:p-4 lg:p-6 bg-navy-primary/55 backdrop-blur-sm animate-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby={`tour-slide-heading-${currentSlide.id}`}
     >
       <div
-        ref={dialogRef}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="relative w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-4xl bg-surface sm:rounded-3xl sm:border sm:border-border shadow-modal flex flex-col overflow-hidden animate-slide-up"
+        className="relative w-full h-[100dvh] sm:h-auto sm:max-h-[92vh] sm:max-w-4xl bg-white sm:rounded-3xl sm:border sm:border-border shadow-modal flex flex-col overflow-hidden"
       >
-        {/* Top Header Bar: Step Progress + Visible Skip Tour */}
-        <header className="px-4 sm:px-7 py-3.5 border-b border-border bg-white flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Top Bar: Brand symbol & section badge */}
+        <header className="px-4 sm:px-7 py-3 border-b border-border bg-white flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <BrandLogo
               variant="symbol"
               surface="white"
               imgClassName="h-8 w-8 rounded-lg"
             />
-            <div className="flex items-center gap-2">
-              <span
-                data-testid="tour-progress-label"
-                className="text-xs font-bold text-navy-primary bg-primary-soft px-2.5 py-1 rounded-full"
-              >
-                {slideIndex + 1} of {TOTAL_SLIDES}
-              </span>
-              <span className="hidden sm:inline text-xs font-semibold text-navy-muted">
-                {currentSlide.stepBadge}
-              </span>
-            </div>
+            <span className="text-xs font-extrabold text-navy-primary truncate">
+              StethoNova AI Guide
+            </span>
           </div>
 
-          <button
-            type="button"
-            data-testid="tour-skip-button"
-            onClick={handleCloseTour}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold text-navy-secondary hover:text-navy-primary hover:bg-slate-100 border border-transparent hover:border-border transition-colors touch-target shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            Skip Tour
-          </button>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-primary bg-primary-soft px-2.5 py-1 rounded-full shrink-0">
+            {currentSlide.stepBadge}
+          </span>
         </header>
 
         {/* Progress Bar Track */}
@@ -495,15 +548,11 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({ onComplete }) => {
           />
         </div>
 
-        {/* Slide Content Area */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-3.5 sm:py-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 lg:gap-7 items-center min-h-full">
+        {/* Scrollable Slide Content Area (scrolls independently without hiding bottom controls) */}
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-8 py-4 sm:py-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-7 items-center min-h-full">
             {/* Copy Column */}
             <div className="lg:col-span-6 space-y-2.5 sm:space-y-4">
-              <span className="hidden lg:inline-block text-[11px] font-bold uppercase tracking-wider text-primary bg-primary-soft/75 px-2.5 py-1 rounded-md">
-                {currentSlide.stepBadge}
-              </span>
-
               <h2
                 id={`tour-slide-heading-${currentSlide.id}`}
                 ref={slideHeadingRef}
@@ -533,34 +582,25 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({ onComplete }) => {
               </ul>
             </div>
 
-            {/* Visual Preview Panel (shown at top on mobile, right column on desktop) */}
+            {/* Visual Preview Panel */}
             <div className="order-first lg:order-last lg:col-span-6 bg-background rounded-2xl p-2.5 sm:p-4 border border-border/80">
-              <SlidePreviewPanel slideIndex={slideIndex} />
+              <SlidePreviewPanel slideIndex={slideIndex} onFinishAction={handleAction} />
             </div>
           </div>
         </div>
 
-        {/* Footer Controls + Step Dots + Mandatory Credit */}
-        <footer className="px-4 sm:px-7 pt-3.5 pb-3 border-t border-border bg-white shrink-0 space-y-2.5">
+        {/* Consistent Sticky Bottom Controls Bar (always above device bottom safe area) */}
+        <footer className="px-4 sm:px-7 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-border bg-white shrink-0 space-y-2">
+          {/* Progress indicator: Dots + Label (e.g., "2 of 6") */}
           <div className="flex items-center justify-between gap-3">
-            <button
-              type="button"
-              data-testid="tour-back-button"
-              onClick={goToPrev}
-              disabled={isFirstSlide}
-              aria-label="Previous slide"
-              className={`px-4 py-2.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all touch-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                isFirstSlide
-                  ? 'border-border/60 text-slate-300 bg-slate-50 cursor-not-allowed'
-                  : 'border-border text-navy-primary bg-surface hover:bg-slate-50 active:scale-[0.98]'
-              }`}
+            <span
+              data-testid="tour-progress-label"
+              className="text-xs font-bold text-navy-primary bg-primary-soft px-2.5 py-0.5 rounded-full"
             >
-              <ArrowLeft className="w-4 h-4 shrink-0" />
-              <span>Back</span>
-            </button>
+              {slideIndex + 1} of {TOTAL_SLIDES}
+            </span>
 
-            {/* Step Dots Indicator */}
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="Tour slides">
+            <div className="flex items-center gap-1" role="tablist" aria-label="Onboarding tour slides">
               {TOUR_SLIDES.map((slide, idx) => {
                 const isActive = idx === slideIndex;
                 return (
@@ -583,12 +623,39 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({ onComplete }) => {
               })}
             </div>
 
+            <button
+              type="button"
+              data-testid="tour-skip-button"
+              onClick={() => handleAction('skip')}
+              className="px-3 py-2 rounded-xl text-xs font-bold text-navy-secondary hover:text-navy-primary hover:bg-slate-100 transition-colors min-h-[44px] flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              Skip for now
+            </button>
+          </div>
+
+          {/* Primary Navigation Buttons: Back (after slide 1) + Next / Get Started */}
+          <div className="flex items-center justify-between gap-3">
+            {!isFirstSlide ? (
+              <button
+                type="button"
+                data-testid="tour-back-button"
+                onClick={goToPrev}
+                aria-label="Back to previous slide"
+                className="px-4 py-2.5 rounded-xl text-xs font-bold border border-border text-navy-primary bg-surface hover:bg-slate-50 active:scale-[0.98] flex items-center gap-1.5 transition-all touch-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <ArrowLeft className="w-4 h-4 shrink-0" />
+                <span>Back</span>
+              </button>
+            ) : (
+              <div className="w-1" aria-hidden="true" />
+            )}
+
             {isLastSlide ? (
               <button
                 type="button"
                 data-testid="tour-get-started-button"
-                onClick={handleCloseTour}
-                className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-sm transition-all active:scale-[0.98] flex items-center gap-1.5 touch-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                onClick={() => handleAction('explore')}
+                className="ml-auto px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-sm transition-all active:scale-[0.98] flex items-center gap-1.5 touch-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
                 <span>Get Started</span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
@@ -598,7 +665,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({ onComplete }) => {
                 type="button"
                 data-testid="tour-next-button"
                 onClick={goToNext}
-                className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-sm transition-all active:scale-[0.98] flex items-center gap-1.5 touch-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="ml-auto px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-sm transition-all active:scale-[0.98] flex items-center gap-1.5 touch-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
                 <span>Next</span>
                 <ArrowRight className="w-4 h-4 shrink-0" />

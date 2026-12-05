@@ -222,8 +222,22 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
                   Loading patient directory…
                 </div>
               ) : filteredPatients.length === 0 ? (
-                <div className="p-8 text-center text-xs text-navy-muted">
-                  No patients match your search.
+                <div className="p-6 text-center space-y-2.5 bg-background rounded-xl border border-dashed border-border">
+                  <p className="text-xs font-semibold text-navy-secondary">
+                    {patients.length === 0
+                      ? 'No patients saved yet. Create a patient profile to start tracking recordings.'
+                      : 'No patients match your current search or sex filter.'}
+                  </p>
+                  {patients.length === 0 && (
+                    <button
+                      type="button"
+                      onClick={openAddModal}
+                      className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold touch-target inline-flex items-center gap-1.5"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Patient</span>
+                    </button>
+                  )}
                 </div>
               ) : (
                 filteredPatients.map((patient) => {

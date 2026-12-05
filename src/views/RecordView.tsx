@@ -21,6 +21,7 @@ import { BodySiteSelector } from '../components/BodySiteSelector';
 import { AudioPlayer } from '../components/AudioPlayer';
 import { SignalQualityBadge } from '../components/SignalQualityBadge';
 import { MandatoryCredit } from '../components/MandatoryCredit';
+import { getDeviceStatusPresentation } from '../constants/deviceStatus';
 import {
   Heart,
   Wind,
@@ -30,6 +31,8 @@ import {
   Trash2,
   AlertCircle,
   Clock,
+  ShieldCheck,
+  Radio,
 } from 'lucide-react';
 
 interface RecordViewProps {
@@ -325,6 +328,52 @@ export const RecordView: React.FC<RecordViewProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Demo vs Hardware Status Notice */}
+        {(() => {
+          const statusInfo = getDeviceStatusPresentation(deviceState, transportType);
+          if (transportType === 'demo') {
+            return (
+              <div className="bg-accent-orange-soft border border-accent-orange/35 rounded-2xl p-3.5 sm:px-5 text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start sm:items-center gap-2.5">
+                  <ShieldCheck className="w-4 h-4 text-accent-orange shrink-0 mt-0.5 sm:mt-0" />
+                  <div>
+                    <span className="font-bold">Demo Audio Active: </span>
+                    <span>Simulated heart &amp; lung signals are labelled Demo and do not come from live patient hardware.</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onConnectDevice}
+                  className="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-50 border border-accent-orange/40 text-amber-950 font-bold text-xs shrink-0 touch-target self-start sm:self-auto"
+                >
+                  Connect My StethoNova
+                </button>
+              </div>
+            );
+          }
+          if (!statusInfo.isRealHardwareConnected) {
+            return (
+              <div className="bg-primary-soft/70 border border-primary/25 rounded-2xl p-3.5 sm:px-5 text-xs text-navy-primary flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start sm:items-center gap-2.5">
+                  <Radio className="w-4 h-4 text-primary shrink-0 mt-0.5 sm:mt-0" />
+                  <div>
+                    <span className="font-bold">Device {statusInfo.label}: </span>
+                    <span className="text-navy-secondary">{statusInfo.description}</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onConnectDevice}
+                  className="px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs shrink-0 touch-target self-start sm:self-auto"
+                >
+                  Connect My StethoNova
+                </button>
+              </div>
+            );
+          }
+          return null;
+        })()}
 
         {/* Dropped Connection Alert */}
         {interruptedAlert && (

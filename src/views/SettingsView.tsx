@@ -278,14 +278,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
           </div>
 
-          <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={onTriggerWelcome}
-              className="text-xs font-bold text-primary hover:underline min-h-[44px] py-1"
-            >
-              Replay Welcome Tour
-            </button>
+          <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <button
+                type="button"
+                data-testid="settings-help-app-tour"
+                onClick={onTriggerWelcome}
+                className="text-xs font-bold text-primary hover:underline min-h-[44px] py-1 flex items-center gap-1.5"
+              >
+                Help &amp; App Tour
+              </button>
+              <p className="text-[11px] text-navy-muted">
+                Replay the 6-step guide for connecting StethoNova and listening to recordings.
+              </p>
+            </div>
             <span className="text-[11px] font-mono text-navy-muted">Version 1.0.0 (Clinical Build)</span>
           </div>
         </section>

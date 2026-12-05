@@ -2,6 +2,7 @@ import React from 'react';
 import { TransportState, TransportType } from '../types/stethonova';
 import { Bluetooth, Wifi, Activity, ShieldCheck, Search, PlusCircle } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
+import { getDeviceStatusPresentation, getToneClasses } from '../constants/deviceStatus';
 
 interface HeaderProps {
   deviceState: TransportState;
@@ -21,49 +22,13 @@ export const Header: React.FC<HeaderProps> = ({
   searchQuery,
   onSearchChange,
 }) => {
-  const getStatusBadge = () => {
-    switch (deviceState) {
-      case 'connected':
-        return {
-          color: 'bg-emerald-50 text-accent-green border-emerald-200 hover:bg-emerald-100/70',
-          dot: 'bg-accent-green',
-          text: 'Connected',
-        };
-      case 'streaming':
-        return {
-          color: 'bg-accent-orange-soft text-accent-orange border-accent-orange/40 hover:bg-amber-100/70',
-          dot: 'bg-accent-orange animate-ping',
-          text: 'Streaming PCG',
-        };
-      case 'connecting':
-        return {
-          color: 'bg-primary-soft text-primary border-primary/30',
-          dot: 'bg-primary animate-pulse',
-          text: 'Connecting...',
-        };
-      case 'error':
-        return {
-          color: 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100/60',
-          dot: 'bg-red-600',
-          text: 'Device Attention',
-        };
-      case 'permission_needed':
-        return {
-          color: 'bg-amber-50 text-amber-800 border-amber-300',
-          dot: 'bg-amber-500',
-          text: 'Perms Required',
-        };
-      case 'disconnected':
-      default:
-        return {
-          color: 'bg-slate-100 text-navy-secondary border-border hover:bg-slate-200/70',
-          dot: 'bg-slate-400',
-          text: 'Disconnected',
-        };
-    }
+  const presentation = getDeviceStatusPresentation(deviceState, transportType);
+  const toneClasses = getToneClasses(presentation.tone);
+  const status = {
+    color: `${toneClasses.badge} hover:opacity-90`,
+    dot: deviceState === 'streaming' ? 'bg-accent-orange animate-ping' : toneClasses.dot,
+    text: presentation.label,
   };
-
-  const status = getStatusBadge();
 
   return (
     <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-border shadow-subtle px-4 sm:px-6 lg:px-8 py-3">

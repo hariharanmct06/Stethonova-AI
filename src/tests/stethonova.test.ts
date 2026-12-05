@@ -14,6 +14,8 @@ import {
 import { DemoTransport } from '../services/transports/DemoTransport';
 import { generateClinicalReportPdf } from '../services/reportGenerator';
 import { DemoAnalysisService, RealModelAnalysisService } from '../services/analysisService';
+import { getDeviceStatusPresentation } from '../constants/deviceStatus';
+import { ONBOARDING_TOUR_VERSION, hasCompletedCurrentOnboarding } from '../services/db';
 
 describe('Audio Engine & Synthesis', () => {
   it('should encode Float32Array into valid WAV binary with 44-byte RIFF header', () => {
@@ -231,5 +233,40 @@ describe('Clinical PDF Report Generation', () => {
     expect(blob).toBeDefined();
     expect(blob.size).toBeGreaterThan(1000);
     expect(filename).toContain('.pdf');
+  });
+});
+
+describe('Device Status Honesty & Versioned Onboarding', () => {
+  it('should label Demo simulator explicitly and never present Demo as real Connected hardware', () => {
+    const demoReady = getDeviceStatusPresentation('connected', 'demo');
+    expect(demoReady.label).toBe('Demo Mode');
+    expect(demoReady.isDemoMode).toBe(true);
+    expect(demoReady.isRealHardwareConnected).toBe(false);
+
+    const demoStream = getDeviceStatusPresentation('streaming', 'demo');
+    expect(demoStream.label).toBe('Demo Streaming');
+    expect(demoStream.isRealHardwareConnected).toBe(false);
+  });
+
+  it('should provide explicit states for real ESP32 hardware connections', () => {
+    expect(getDeviceStatusPresentation('disconnected', 'web_ble').label).toBe('Disconnected');
+    expect(getDeviceStatusPresentation('searching', 'web_ble').label).toBe('Searching...');
+    expect(getDeviceStatusPresentation('connecting', 'web_ble').label).toBe('Connecting...');
+    expect(getDeviceStatusPresentation('error', 'wifi').label).toBe('Connection Failed');
+
+    const confirmed = getDeviceStatusPresentation('connected', 'web_ble');
+    expect(confirmed.label).toBe('Connected');
+    expect(confirmed.isRealHardwareConnected).toBe(true);
+  });
+
+  it('should require current versioned flag so existing legacy users still see improved tour once', () => {
+    expect(hasCompletedCurrentOnboarding({ welcomeDismissed: true })).toBe(false);
+    expect(hasCompletedCurrentOnboarding({ welcomeDismissed: true, onboardingTourVersionCompleted: '1' })).toBe(false);
+    expect(
+      hasCompletedCurrentOnboarding({
+        welcomeDismissed: true,
+        onboardingTourVersionCompleted: ONBOARDING_TOUR_VERSION,
+      })
+    ).toBe(true);
   });
 });

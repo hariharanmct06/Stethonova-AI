@@ -1,13 +1,15 @@
 import React from 'react';
-import { LayoutDashboard, Users, Stethoscope, GitCompare, Radio, Settings } from 'lucide-react';
+import { LayoutDashboard, Users, Stethoscope, GitCompare, Radio, Settings, HelpCircle } from 'lucide-react';
 import { TransportState, TransportType } from '../types/stethonova';
 import { BrandLogo } from './BrandLogo';
+import { getDeviceStatusPresentation, getToneClasses } from '../constants/deviceStatus';
 
 export type ActiveTab = 'home' | 'patients' | 'record' | 'comparison' | 'device' | 'settings';
 
 interface SidebarProps {
   activeTab: ActiveTab;
   onSelectTab: (tab: ActiveTab) => void;
+  onOpenHelpTour?: () => void;
   deviceState: TransportState;
   transportType: TransportType;
 }
@@ -15,6 +17,7 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({
   activeTab,
   onSelectTab,
+  onOpenHelpTour,
   deviceState,
   transportType,
 }) => {
@@ -26,6 +29,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'device' as ActiveTab, label: 'Device & IoT', icon: Radio },
     { id: 'settings' as ActiveTab, label: 'Settings & Info', icon: Settings },
   ];
+
+  const statusInfo = getDeviceStatusPresentation(deviceState, transportType);
+  const toneClasses = getToneClasses(statusInfo.tone);
 
   return (
     <aside className="hidden lg:flex flex-col w-64 bg-surface border-r border-border h-screen sticky top-0 shrink-0 select-none z-20">
@@ -65,15 +71,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {item.id === 'record' && (
                 <span
                   className={`ml-auto text-[10px] px-2 py-0.5 rounded-md font-mono font-bold ${
-                    isActive ? 'bg-white/20 text-white' : 'bg-brand-100 text-brand-700'
+                    isActive
+                      ? 'bg-white/20 text-white'
+                      : transportType === 'demo'
+                      ? 'bg-accent-orange-soft text-amber-900'
+                      : 'bg-brand-100 text-brand-700'
                   }`}
                 >
-                  LIVE
+                  {transportType === 'demo' ? 'DEMO' : 'LIVE'}
                 </span>
               )}
             </button>
           );
         })}
+
+        {onOpenHelpTour && (
+          <button
+            type="button"
+            onClick={onOpenHelpTour}
+            className="w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-navy-secondary hover:bg-slate-100/80 hover:text-navy-primary transition-all text-left"
+          >
+            <HelpCircle className="w-4 h-4 shrink-0 text-primary" />
+            <span>Help &amp; App Tour</span>
+          </button>
+        )}
       </nav>
 
       {/* Bottom Transport Status Card */}
@@ -89,27 +110,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
         <p className="text-[11px] text-navy-secondary flex items-center gap-1.5">
           <span
-            className={`inline-block w-2 h-2 rounded-full shrink-0 ${
-              deviceState === 'connected'
-                ? 'bg-accent-green'
-                : deviceState === 'streaming'
-                ? 'bg-accent-orange'
-                : 'bg-slate-400'
-            }`}
+            className={`inline-block w-2 h-2 rounded-full shrink-0 ${toneClasses.dot}`}
             aria-hidden="true"
           />
           <span>Status:</span>
-          <span
-            className={`font-semibold capitalize ${
-              deviceState === 'connected'
-                ? 'text-accent-green'
-                : deviceState === 'streaming'
-                ? 'text-accent-orange'
-                : 'text-navy-primary'
-            }`}
-          >
-            {deviceState}
-          </span>
+          <span className="font-semibold text-navy-primary">{statusInfo.label}</span>
         </p>
 
         <div className="mt-3 pt-2.5 border-t border-border/80 flex items-center justify-between text-[10px] text-navy-muted font-medium">

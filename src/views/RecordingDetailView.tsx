@@ -158,11 +158,16 @@ export const RecordingDetailView: React.FC<RecordingDetailViewProps> = ({
                 Acoustic Inspection &amp; Audio Scrubbing
               </h2>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs text-navy-muted">Data Source:</span>
               <span className="text-xs font-mono font-bold uppercase px-2.5 py-1 rounded-md bg-slate-100 text-navy-secondary">
                 {recording.source}
               </span>
+              {recording.source === 'demo' && (
+                <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-accent-orange-soft text-amber-900 border border-accent-orange/35">
+                  Demo Recording
+                </span>
+              )}
             </div>
           </div>
 

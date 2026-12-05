@@ -16,15 +16,17 @@ import {
   saveRecording,
   getRecordingById,
   DEFAULT_APP_SETTINGS,
-  getWelcomeTourCompleted,
+  ONBOARDING_TOUR_VERSION,
+  hasCompletedCurrentOnboarding,
   setWelcomeTourCompleted,
 } from './services/db';
 import { DeviceManager } from './services/DeviceManager';
+import { NativeBleTransport } from './services/transports/NativeBleTransport';
 import { Header } from './components/Header';
 import { Sidebar, ActiveTab } from './components/Sidebar';
 import { BottomNav } from './components/BottomNav';
 import { StartupSplash } from './components/StartupSplash';
-import { WelcomeView } from './views/WelcomeView';
+import { WelcomeView, WelcomeFinishAction } from './views/WelcomeView';
 import { HomeView } from './views/HomeView';
 import { PatientsView } from './views/PatientsView';
 import { RecordView } from './views/RecordView';
@@ -72,8 +74,8 @@ export function App() {
           setSelectedPatientId(loadedPatients[0].id);
         }
 
-        // Show welcome tour for first-time visitors (unless previously completed/skipped)
-        if (!loadedSettings.welcomeDismissed && !getWelcomeTourCompleted()) {
+        // Show 6-slide onboarding tour automatically until this version is skipped or completed
+        if (!hasCompletedCurrentOnboarding(loadedSettings)) {
           setShowWelcome(true);
         }
 
@@ -88,7 +90,7 @@ export function App() {
         }
       } catch (err) {
         console.error('Failed to initialize Stethonova clinical database:', err);
-        if (mounted && !getWelcomeTourCompleted()) {
+        if (mounted && !hasCompletedCurrentOnboarding()) {
           setShowWelcome(true);
         }
       } finally {
@@ -134,15 +136,40 @@ export function App() {
     }
   };
 
-  const handleCompleteWelcomeTour = () => {
+  const handleCompleteWelcomeTour = (action: WelcomeFinishAction) => {
     setShowWelcome(false);
     setWelcomeTourCompleted(true);
-    setSettings((prev) => {
-      const updated = { ...prev, welcomeDismissed: true };
-      saveSettings(updated).catch((err) => {
-        console.error('Failed to persist welcome tour completion:', err);
-      });
-      return updated;
+
+    const manager = DeviceManager.getInstance();
+    let nextConfig = settings.deviceConfig;
+
+    if (action === 'connect') {
+      const hardwareTransport = NativeBleTransport.isSupported().supported ? 'native_ble' : 'web_ble';
+      if (settings.deviceConfig.transport === 'demo') {
+        manager.switchTransport(hardwareTransport);
+        setTransportType(hardwareTransport);
+        nextConfig = { ...settings.deviceConfig, transport: hardwareTransport };
+      }
+      setActiveTab('device');
+    } else if (action === 'demo') {
+      manager.switchTransport('demo');
+      setTransportType('demo');
+      nextConfig = { ...settings.deviceConfig, transport: 'demo' };
+      manager.connect().catch(() => {});
+      setActiveTab('record');
+    } else if (action === 'explore') {
+      setActiveTab('home');
+    }
+
+    const updated: AppSettings = {
+      ...settings,
+      deviceConfig: nextConfig,
+      welcomeDismissed: true,
+      onboardingTourVersionCompleted: ONBOARDING_TOUR_VERSION,
+    };
+    setSettings(updated);
+    saveSettings(updated).catch((err) => {
+      console.error('Failed to persist welcome tour completion:', err);
     });
   };
 
@@ -232,6 +259,7 @@ export function App() {
       <Sidebar
         activeTab={activeTab === 'recording_detail' ? 'patients' : activeTab}
         onSelectTab={(tab) => setActiveTab(tab)}
+        onOpenHelpTour={() => setShowWelcome(true)}
         deviceState={deviceState}
         transportType={transportType}
       />
@@ -259,6 +287,8 @@ export function App() {
               isLoading={isInitializing}
               deviceState={deviceState}
               transportType={transportType}
+              deviceName={deviceInfo.name}
+              deviceError={deviceError}
               onNavigateTab={(tab) => setActiveTab(tab)}
               onSelectPatient={(id) => {
                 setSelectedPatientId(id);
@@ -266,6 +296,9 @@ export function App() {
               }}
               onSelectRecording={handleSelectRecording}
               onAddPatientModal={() => setActiveTab('patients')}
+              onOpenHelpTour={() => setShowWelcome(true)}
+              onDisconnectDevice={handleDisconnect}
+              onRetryConnect={handleConnect}
             />
           )}
 
@@ -294,7 +327,7 @@ export function App() {
               onSelectPatientId={(id) => setSelectedPatientId(id)}
               deviceState={deviceState}
               transportType={transportType}
-              onConnectDevice={handleConnect}
+              onConnectDevice={() => setActiveTab('device')}
               onSaveRecording={handleSaveRecording}
               onNavigateDetail={(recId) => handleSelectRecording(recId)}
             />
@@ -359,6 +392,7 @@ export function App() {
         activeTab={activeTab === 'recording_detail' ? 'patients' : activeTab}
         onSelectTab={(tab) => setActiveTab(tab)}
         deviceState={deviceState}
+        transportType={transportType}
       />
 
       {/* First-Time Welcome Tour */}

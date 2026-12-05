@@ -37,6 +37,7 @@ export type TransportType = 'demo' | 'web_ble' | 'native_ble' | 'wifi';
 
 export type TransportState =
   | 'disconnected'
+  | 'searching'
   | 'permission_needed'
   | 'connecting'
   | 'connected'
@@ -153,6 +154,7 @@ export interface AppSettings {
   defaultFilter: ListeningFilter;
   deviceConfig: DeviceConfig;
   welcomeDismissed: boolean;
+  onboardingTourVersionCompleted?: string;
   realModelApiEndpoint: string;
   realModelApiKey: string;
 }

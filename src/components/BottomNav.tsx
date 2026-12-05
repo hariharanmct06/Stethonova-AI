@@ -1,18 +1,20 @@
 import React from 'react';
 import { LayoutDashboard, Users, Radio, Settings, Stethoscope } from 'lucide-react';
 import { ActiveTab } from './Sidebar';
-import { TransportState } from '../types/stethonova';
+import { TransportState, TransportType } from '../types/stethonova';
 
 interface BottomNavProps {
   activeTab: ActiveTab;
   onSelectTab: (tab: ActiveTab) => void;
   deviceState: TransportState;
+  transportType?: TransportType;
 }
 
 export const BottomNav: React.FC<BottomNavProps> = ({
   activeTab,
   onSelectTab,
   deviceState,
+  transportType = 'demo',
 }) => {
   return (
     <nav
@@ -79,10 +81,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         >
           <div className="relative">
             <Radio className="w-5 h-5 mb-0.5" />
-            {deviceState === 'connected' && (
+            {transportType !== 'demo' && deviceState === 'connected' && (
               <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-accent-green" aria-hidden="true" />
             )}
-            {deviceState === 'streaming' && (
+            {transportType !== 'demo' && deviceState === 'streaming' && (
               <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-accent-orange animate-ping" aria-hidden="true" />
             )}
           </div>

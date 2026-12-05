@@ -16,6 +16,7 @@ export class NativeBleTransport implements DeviceTransport {
 
   private connectedDeviceId: string | null = null;
   private isClientInitialized: boolean = false;
+  private lastConfig: DeviceConfig | null = null;
   private seqNumber: number = 0;
   private lastReceivedSeq: number = -1;
   private droppedPacketsCount: number = 0;
@@ -64,7 +65,8 @@ export class NativeBleTransport implements DeviceTransport {
     }
 
     try {
-      this.setState('connecting');
+      this.lastConfig = config;
+      this.setState('searching');
       if (!this.isClientInitialized) {
         await BleClient.initialize();
         this.isClientInitialized = true;
@@ -80,6 +82,7 @@ export class NativeBleTransport implements DeviceTransport {
       this.connectedDeviceId = device.deviceId;
       this.deviceInfo.name = device.name || 'ESP32 Digital Stethoscope';
 
+      this.setState('connecting');
       await BleClient.connect(device.deviceId, (disconnectedDeviceId) => {
         if (disconnectedDeviceId === this.connectedDeviceId) {
           this.cleanup('Native BLE peripheral disconnected.');
@@ -101,18 +104,16 @@ export class NativeBleTransport implements DeviceTransport {
       throw new Error('Cannot start stream: Native BLE device not connected.');
     }
 
-    // Optional control write command: [0x01 = START, 0x01/0x02 = EXAM]
+    const serviceUuid = (this.lastConfig?.serviceUuid || '19b10000-e8f2-537e-4f6c-d104768a1214').toLowerCase();
+    const audioUuid = (this.lastConfig?.audioCharUuid || '19b10001-e8f2-537e-4f6c-d104768a1214').toLowerCase();
+    const controlUuid = (this.lastConfig?.controlCharUuid || '19b10002-e8f2-537e-4f6c-d104768a1214').toLowerCase();
+
     try {
       const cmdData = numbersToDataView([0x01, examType === 'heart' ? 0x01 : 0x02]);
-      // Attempt control command write
+      await BleClient.write(this.connectedDeviceId, serviceUuid, controlUuid, cmdData);
     } catch {
-      // ignore
+      // Non-fatal if firmware auto-streams upon notification subscribe
     }
-
-    // Start characteristic notifications
-    // Config values
-    const serviceUuid = '19b10000-e8f2-537e-4f6c-d104768a1214';
-    const audioUuid = '19b10001-e8f2-537e-4f6c-d104768a1214';
 
     await BleClient.startNotifications(
       this.connectedDeviceId,
@@ -126,9 +127,9 @@ export class NativeBleTransport implements DeviceTransport {
 
   public async stopStreaming(): Promise<void> {
     if (this.connectedDeviceId) {
+      const serviceUuid = (this.lastConfig?.serviceUuid || '19b10000-e8f2-537e-4f6c-d104768a1214').toLowerCase();
+      const audioUuid = (this.lastConfig?.audioCharUuid || '19b10001-e8f2-537e-4f6c-d104768a1214').toLowerCase();
       try {
-        const serviceUuid = '19b10000-e8f2-537e-4f6c-d104768a1214';
-        const audioUuid = '19b10001-e8f2-537e-4f6c-d104768a1214';
         await BleClient.stopNotifications(this.connectedDeviceId, serviceUuid, audioUuid);
       } catch {
         // ignore

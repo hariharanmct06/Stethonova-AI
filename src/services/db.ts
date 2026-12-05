@@ -196,12 +196,15 @@ export async function resetToDemoFixtures(): Promise<void> {
   await tx.done;
 }
 
-export const WELCOME_TOUR_STORAGE_KEY = 'stethonova_welcome_tour_completed';
+export const ONBOARDING_TOUR_VERSION = '2';
+export const WELCOME_TOUR_STORAGE_KEY = 'stethonova_onboarding_tour_v2_completed';
 
 export function getWelcomeTourCompleted(): boolean {
   try {
-    return typeof window !== 'undefined' &&
-      window.localStorage?.getItem(WELCOME_TOUR_STORAGE_KEY) === 'true';
+    return (
+      typeof window !== 'undefined' &&
+      window.localStorage?.getItem(WELCOME_TOUR_STORAGE_KEY) === ONBOARDING_TOUR_VERSION
+    );
   } catch {
     return false;
   }
@@ -211,13 +214,20 @@ export function setWelcomeTourCompleted(completed: boolean): void {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return;
     if (completed) {
-      window.localStorage.setItem(WELCOME_TOUR_STORAGE_KEY, 'true');
+      window.localStorage.setItem(WELCOME_TOUR_STORAGE_KEY, ONBOARDING_TOUR_VERSION);
     } else {
       window.localStorage.removeItem(WELCOME_TOUR_STORAGE_KEY);
     }
   } catch {
     // Ignore storage access errors in restricted browsing contexts
   }
+}
+
+export function hasCompletedCurrentOnboarding(settings?: Partial<AppSettings>): boolean {
+  return (
+    settings?.onboardingTourVersionCompleted === ONBOARDING_TOUR_VERSION ||
+    getWelcomeTourCompleted()
+  );
 }
 
 export async function clearAllLocalData(): Promise<void> {
@@ -234,6 +244,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   defaultDurationSeconds: 15,
   defaultFilter: 'bell',
   welcomeDismissed: false,
+  onboardingTourVersionCompleted: '',
   realModelApiEndpoint: '',
   realModelApiKey: '',
   deviceConfig: {
@@ -257,17 +268,23 @@ export async function getSettings(): Promise<AppSettings> {
     const merged = { ...DEFAULT_APP_SETTINGS, ...(record.data as Partial<AppSettings>) };
     return {
       ...merged,
-      welcomeDismissed: merged.welcomeDismissed || tourCompletedLocally,
+      onboardingTourVersionCompleted: tourCompletedLocally
+        ? ONBOARDING_TOUR_VERSION
+        : merged.onboardingTourVersionCompleted || '',
     };
   }
   return {
     ...DEFAULT_APP_SETTINGS,
-    welcomeDismissed: tourCompletedLocally,
+    onboardingTourVersionCompleted: tourCompletedLocally ? ONBOARDING_TOUR_VERSION : '',
   };
 }
 
 export async function saveSettings(settings: AppSettings): Promise<void> {
-  setWelcomeTourCompleted(settings.welcomeDismissed);
+  if (settings.onboardingTourVersionCompleted === ONBOARDING_TOUR_VERSION) {
+    setWelcomeTourCompleted(true);
+  } else if (!settings.onboardingTourVersionCompleted) {
+    setWelcomeTourCompleted(false);
+  }
   const db = await getDb();
   await db.put('settings', { key: 'app_config', data: settings });
 }

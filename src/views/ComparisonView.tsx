@@ -135,7 +135,14 @@ export const ComparisonView: React.FC<ComparisonViewProps> = ({
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
-                      <span className="font-extrabold text-navy-primary block truncate">{recA.siteLabel}</span>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-extrabold text-navy-primary truncate">{recA.siteLabel}</span>
+                        {recA.source === 'demo' && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-accent-orange-soft text-amber-900 border border-accent-orange/35 shrink-0">
+                            Demo
+                          </span>
+                        )}
+                      </div>
                       <span className="text-navy-secondary text-[11px] block mt-0.5">
                         {new Date(recA.timestamp).toLocaleString()}
                       </span>
@@ -201,7 +208,14 @@ export const ComparisonView: React.FC<ComparisonViewProps> = ({
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
-                      <span className="font-extrabold text-navy-primary block truncate">{recB.siteLabel}</span>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-extrabold text-navy-primary truncate">{recB.siteLabel}</span>
+                        {recB.source === 'demo' && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-accent-orange-soft text-amber-900 border border-accent-orange/35 shrink-0">
+                            Demo
+                          </span>
+                        )}
+                      </div>
                       <span className="text-navy-secondary text-[11px] block mt-0.5">
                         {new Date(recB.timestamp).toLocaleString()}
                       </span>

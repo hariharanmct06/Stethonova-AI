@@ -12,10 +12,12 @@ import {
   ChevronDown,
   ChevronUp,
   Info,
+  RefreshCw,
 } from 'lucide-react';
 import { WebBleTransport } from '../services/transports/WebBleTransport';
 import { NativeBleTransport } from '../services/transports/NativeBleTransport';
 import { MandatoryCredit } from '../components/MandatoryCredit';
+import { getDeviceStatusPresentation, getToneClasses } from '../constants/deviceStatus';
 
 interface DeviceViewProps {
   deviceState: TransportState;
@@ -43,7 +45,10 @@ export const DeviceView: React.FC<DeviceViewProps> = ({
   const [tempConfig, setTempConfig] = useState<DeviceConfig>({ ...currentConfig });
   const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
 
+  const statusInfo = getDeviceStatusPresentation(deviceState, currentConfig.transport);
+  const toneClasses = getToneClasses(statusInfo.tone);
   const isConnected = deviceState === 'connected' || deviceState === 'streaming';
+  const isRealConnected = statusInfo.isRealHardwareConnected;
 
   const handleConnectToggle = async () => {
     setIsBusy(true);
@@ -53,6 +58,20 @@ export const DeviceView: React.FC<DeviceViewProps> = ({
       } else {
         await onConnect();
       }
+    } catch {
+      // Error handled via state
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleReconnect = async () => {
+    setIsBusy(true);
+    try {
+      if (isConnected) {
+        await onDisconnect();
+      }
+      await onConnect();
     } catch {
       // Error handled via state
     } finally {
@@ -75,10 +94,10 @@ export const DeviceView: React.FC<DeviceViewProps> = ({
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-navy-primary tracking-tight">
-            Device &amp; Hardware Transports
+            Connect My StethoNova &amp; Transports
           </h1>
           <p className="text-xs sm:text-sm text-navy-secondary mt-1">
-            Connect an ESP32 digital stethoscope sensor or switch to demo simulation.
+            Power on your StethoNova ESP32-S3 nearby and choose Bluetooth, Wi‑Fi, or labelled Demo simulation.
           </p>
         </div>
 
@@ -189,7 +208,13 @@ export const DeviceView: React.FC<DeviceViewProps> = ({
             <div className="flex items-center gap-4 min-w-0">
               <div
                 className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-subtle shrink-0 ${
-                  isConnected ? 'bg-emerald-50 text-accent-green border border-emerald-200' : 'bg-slate-100 text-navy-secondary border border-border'
+                  isRealConnected
+                    ? 'bg-emerald-50 text-accent-green border border-emerald-200'
+                    : currentConfig.transport === 'demo' && isConnected
+                    ? 'bg-accent-orange-soft text-accent-orange border border-accent-orange/40'
+                    : deviceState === 'error'
+                    ? 'bg-red-50 text-red-600 border border-red-200'
+                    : 'bg-slate-100 text-navy-secondary border border-border'
                 }`}
               >
                 {currentConfig.transport === 'wifi' ? (
@@ -205,55 +230,72 @@ export const DeviceView: React.FC<DeviceViewProps> = ({
                 <div className="flex items-center flex-wrap gap-2">
                   <h2 className="text-base sm:text-lg font-bold text-navy-primary truncate">{deviceInfo.name}</h2>
                   <span
-                    className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full capitalize ${
-                      deviceState === 'connected'
-                        ? 'bg-emerald-50 text-accent-green border border-emerald-200'
-                        : deviceState === 'streaming'
-                        ? 'bg-accent-orange-soft text-amber-900 border border-accent-orange/40 animate-pulse'
-                        : deviceState === 'connecting'
-                        ? 'bg-primary-soft text-primary border border-primary/30'
-                        : 'bg-slate-100 text-navy-secondary border border-border'
-                    }`}
+                    data-testid="device-view-status-badge"
+                    className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${toneClasses.badge}`}
                   >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        deviceState === 'connected'
-                          ? 'bg-accent-green'
-                          : deviceState === 'streaming'
-                          ? 'bg-accent-orange'
-                          : deviceState === 'connecting'
-                          ? 'bg-primary'
-                          : 'bg-slate-400'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    {deviceState}
+                    <span className={`w-1.5 h-1.5 rounded-full ${toneClasses.dot}`} aria-hidden="true" />
+                    {statusInfo.label}
                   </span>
                 </div>
-                <p className="text-xs text-navy-secondary mt-1">
+                <p className="text-xs text-navy-secondary mt-1">{statusInfo.description}</p>
+                <p className="text-[11px] text-navy-muted mt-0.5">
                   Protocol: <span className="font-mono font-medium text-navy-primary">{deviceInfo.protocolVersion}</span>
                 </p>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleConnectToggle}
-              disabled={isBusy}
-              className={`w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-xs shadow-sm transition-all active:scale-95 touch-target shrink-0 ${
-                isConnected
-                  ? 'bg-red-50 hover:bg-red-100 text-red-700 border border-red-200'
-                  : 'bg-primary hover:bg-primary-hover text-white'
-              }`}
-            >
-              {isBusy
-                ? 'Processing...'
-                : isConnected
-                ? 'Disconnect Device'
-                : currentConfig.transport === 'demo'
-                ? 'Connect Demo Simulator'
-                : 'Scan & Connect'}
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end shrink-0">
+              {currentConfig.transport === 'demo' && (
+                <button
+                  type="button"
+                  onClick={() => onSwitchTransport(nativeBleSupport.supported ? 'native_ble' : 'web_ble')}
+                  className="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs shadow-sm transition-all active:scale-95 touch-target"
+                >
+                  Connect My StethoNova
+                </button>
+              )}
+
+              {isConnected ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleReconnect}
+                    disabled={isBusy}
+                    className="px-4 py-2.5 rounded-xl border border-border bg-surface hover:bg-slate-50 text-navy-primary font-bold text-xs transition-all active:scale-95 flex items-center gap-1.5 touch-target"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Reconnect</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConnectToggle}
+                    disabled={isBusy}
+                    className="px-5 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs transition-all active:scale-95 touch-target"
+                  >
+                    {isBusy
+                      ? 'Processing...'
+                      : currentConfig.transport === 'demo'
+                      ? 'Stop Demo'
+                      : 'Disconnect'}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleConnectToggle}
+                  disabled={isBusy}
+                  className="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-xs shadow-sm transition-all active:scale-95 touch-target bg-primary hover:bg-primary-hover text-white"
+                >
+                  {isBusy
+                    ? 'Connecting...'
+                    : deviceState === 'error'
+                    ? 'Retry Connection'
+                    : currentConfig.transport === 'demo'
+                    ? 'Start Demo Simulator'
+                    : 'Connect My StethoNova'}
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Real Telemetry Readout Grid */}
@@ -325,14 +367,50 @@ export const DeviceView: React.FC<DeviceViewProps> = ({
 
         {/* Error / Alert notification banner */}
         {errorMessage && (
-          <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-xs text-red-800 flex items-start gap-3">
-            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-bold">Hardware Connection Alert:</p>
-              <p className="mt-1 leading-relaxed">{errorMessage}</p>
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-xs text-red-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold">Connection Failed — Hardware Setup Check:</p>
+                <p className="mt-1 leading-relaxed">{errorMessage}</p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={handleConnectToggle}
+              disabled={isBusy}
+              className="px-4 py-2 rounded-xl bg-white border border-red-200 hover:bg-red-100/70 text-red-700 font-bold text-xs shrink-0 touch-target self-start sm:self-auto"
+            >
+              Retry Connection
+            </button>
           </div>
         )}
+
+        {/* ESP32-S3 Firmware & Setup Checklist */}
+        <section className="bg-surface rounded-2xl border border-border p-5 sm:p-6 shadow-subtle space-y-3">
+          <div className="flex items-start gap-3">
+            <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+            <div className="space-y-1.5 text-xs">
+              <h3 className="font-bold text-navy-primary">
+                ESP32-S3 Firmware &amp; Hardware Setup Requirements
+              </h3>
+              <p className="text-navy-secondary leading-relaxed">
+                Live readings show <strong>Connected</strong> only after your StethoNova ESP32-S3 completes its Bluetooth LE GATT or Wi‑Fi WebSocket handshake.
+                If your device firmware is not flashed or powered on nearby yet, setup on the hardware side is required — switch to <strong>Demo Simulator</strong> above to explore sample heart &amp; lung audio safely.
+              </p>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[11px] text-navy-secondary">
+                <li className="bg-background border border-border/80 rounded-xl p-2.5">
+                  <strong className="text-navy-primary block">Bluetooth LE Pairing:</strong>
+                  Device name prefix <code className="font-mono text-primary">{currentConfig.devicePrefix || 'STETHO-'}</code> • Service UUID configured below
+                </li>
+                <li className="bg-background border border-border/80 rounded-xl p-2.5">
+                  <strong className="text-navy-primary block">Wi‑Fi Audio Socket:</strong>
+                  Same Wi‑Fi network or AP mode at <code className="font-mono text-primary">{currentConfig.wifiWsUrl}</code>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
 
         {/* Collapsible Advanced Device Settings */}
         <section className="bg-surface rounded-2xl border border-border shadow-card overflow-hidden">

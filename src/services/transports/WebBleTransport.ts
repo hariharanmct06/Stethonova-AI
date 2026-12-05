@@ -73,7 +73,7 @@ export class WebBleTransport implements DeviceTransport {
     }
 
     try {
-      this.setState('connecting');
+      this.setState('searching');
 
       const navBle = navigator.bluetooth;
       if (!navBle) throw new Error('Bluetooth API unavailable');
@@ -102,6 +102,7 @@ export class WebBleTransport implements DeviceTransport {
         throw new Error('Device does not support GATT server connection.');
       }
 
+      this.setState('connecting');
       const server = await device.gatt.connect();
       this.gattServer = server;
 
