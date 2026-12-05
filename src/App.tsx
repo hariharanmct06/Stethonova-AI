@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import {
   AppSettings,
   Patient,
@@ -399,6 +400,9 @@ export function App() {
       {showWelcome && !showStartupSplash && !isInitializing && (
         <WelcomeView onComplete={handleCompleteWelcomeTour} />
       )}
+
+      {/* Vercel Web Analytics */}
+      <Analytics />
     </div>
   );
 }
