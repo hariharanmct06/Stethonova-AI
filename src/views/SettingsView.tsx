@@ -13,10 +13,19 @@ import {
   Cpu,
   CheckCircle2,
   ShieldAlert,
+  Compass,
+  LogIn,
+  LogOut,
+  UserCheck,
 } from 'lucide-react';
+import { AppAuthStatus } from '../services/authService';
 
 interface SettingsViewProps {
   settings: AppSettings;
+  authStatus?: AppAuthStatus;
+  userEmail?: string | null;
+  onSignInRequest?: (mode?: 'signin' | 'signup') => void;
+  onSignOut?: () => void;
   onUpdateSettings: (newSettings: AppSettings) => Promise<void>;
   onTriggerWelcome: () => void;
   onDataReset: () => Promise<void>;
@@ -24,6 +33,10 @@ interface SettingsViewProps {
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   settings,
+  authStatus = 'guest',
+  userEmail,
+  onSignInRequest,
+  onSignOut,
   onUpdateSettings,
   onTriggerWelcome,
   onDataReset,
@@ -76,9 +89,70 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             Settings &amp; Prototype Management
           </h1>
           <p className="text-xs sm:text-sm text-navy-secondary mt-1">
-            Configure default auscultation parameters, external inference endpoints, and local storage.
+            Manage account access, default auscultation parameters, external inference endpoints, and local storage.
           </p>
         </div>
+
+        {/* Account & Guest Access Section */}
+        <section className="bg-surface rounded-2xl border border-border p-5 sm:p-6 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                authStatus === 'authenticated'
+                  ? 'bg-accent-green-soft text-accent-green'
+                  : 'bg-brand-50 text-primary'
+              }`}
+            >
+              {authStatus === 'authenticated' ? (
+                <UserCheck className="w-5 h-5" />
+              ) : (
+                <Compass className="w-5 h-5" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-bold text-navy-primary">
+                {authStatus === 'authenticated' ? 'Signed In Account' : 'Guest Mode'}
+              </h2>
+              <p className="text-xs text-navy-secondary mt-1 leading-relaxed">
+                {authStatus === 'authenticated'
+                  ? `Signed in as ${userEmail || 'clinician account'}. Your recordings and patient history are accessible.`
+                  : 'Exploring with labelled sample data. Sign in or create an account to save recordings and access your history.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {authStatus === 'guest' && onSignInRequest && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onSignInRequest('signin')}
+                  className="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-sm flex items-center gap-1.5 touch-target"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>Sign In</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSignInRequest('signup')}
+                  className="px-4 py-2.5 rounded-xl border border-border bg-white hover:bg-slate-50 text-navy-primary text-xs font-bold touch-target"
+                >
+                  Create Account
+                </button>
+              </>
+            )}
+            {authStatus === 'authenticated' && onSignOut && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="px-4 py-2.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold flex items-center gap-1.5 touch-target"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign Out</span>
+              </button>
+            )}
+          </div>
+        </section>
 
         <form onSubmit={handleSave} className="space-y-6">
           {/* Recording & Auscultation Defaults */}

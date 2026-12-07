@@ -225,6 +225,24 @@
   animation: stnSoundWave 1800ms ease-in-out 1320ms infinite;
 }
 
+@keyframes stnLoginWave {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scaleY(0.94);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scaleY(1.04);
+  }
+}
+
+.stn-login-wave {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stnLoginWave 3.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
@@ -269,6 +287,12 @@
 
   .stn-sound-wave-2 {
     opacity: 0.48 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  .stn-login-wave {
+    opacity: 0.7 !important;
     transform: none !important;
     animation: none !important;
   }

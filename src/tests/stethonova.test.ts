@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   encodeWAV,
   extractWaveformPeaks,
@@ -16,6 +16,13 @@ import { generateClinicalReportPdf } from '../services/reportGenerator';
 import { DemoAnalysisService, RealModelAnalysisService } from '../services/analysisService';
 import { getDeviceStatusPresentation } from '../constants/deviceStatus';
 import { ONBOARDING_TOUR_VERSION, hasCompletedCurrentOnboarding } from '../services/db';
+import {
+  filterPatientsForAuth,
+  validateEmailAddress,
+  validateSignInPassword,
+  validateSignUpPassword,
+} from '../services/authService';
+import { handler as clinicalRecordsHandler } from '../../api/clinical-records';
 
 describe('Audio Engine & Synthesis', () => {
   it('should encode Float32Array into valid WAV binary with 44-byte RIFF header', () => {
@@ -268,5 +275,69 @@ describe('Device Status Honesty & Versioned Onboarding', () => {
         onboardingTourVersionCompleted: ONBOARDING_TOUR_VERSION,
       })
     ).toBe(true);
+  });
+});
+
+describe('Auth Validation, Guest Isolation & Backend Authorization', () => {
+  it('should validate email format and password fields concisely', () => {
+    expect(validateEmailAddress('')).toBeTruthy();
+    expect(validateEmailAddress('invalid-email')).toBeTruthy();
+    expect(validateEmailAddress('clinician@stethonova.ai')).toBeNull();
+
+    expect(validateSignInPassword('')).toBeTruthy();
+    expect(validateSignInPassword('secret123')).toBeNull();
+
+    expect(validateSignUpPassword('short', 'short')).toBeTruthy();
+    expect(validateSignUpPassword('password123', 'mismatch')).toBeTruthy();
+    expect(validateSignUpPassword('password123', 'password123')).toBeNull();
+  });
+
+  it('should restrict guests strictly to sample demo patients and demo recordings', () => {
+    const demoPatients = createDefaultFictionalPatients();
+    const privatePatient = {
+      ...demoPatients[0],
+      id: 'pat-real-private',
+      displayId: 'STN-PRIV-900',
+      name: 'Private Clinical Patient',
+      isFictionalDemo: false,
+      encounters: [
+        {
+          ...demoPatients[0].encounters[0],
+          recordings: [
+            {
+              ...demoPatients[0].encounters[0].recordings[0],
+              id: 'rec-live-ble',
+              source: 'web_ble' as const,
+            },
+          ],
+        },
+      ],
+    };
+
+    const mixed = [...demoPatients, privatePatient];
+
+    expect(filterPatientsForAuth(mixed, 'signed_out')).toHaveLength(0);
+
+    const guestVisible = filterPatientsForAuth(mixed, 'guest');
+    expect(guestVisible.every((p) => p.isFictionalDemo)).toBe(true);
+    expect(guestVisible.some((p) => p.id === 'pat-real-private')).toBe(false);
+
+    const authVisible = filterPatientsForAuth(mixed, 'authenticated');
+    expect(authVisible.some((p) => p.id === 'pat-real-private')).toBe(true);
+  });
+
+  it('should reject unauthenticated requests on @supabase/server clinical-records handler with 401', async () => {
+    vi.stubEnv('SUPABASE_URL', 'https://fbymngebtthgvhbzcljg.supabase.co');
+    vi.stubEnv('SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_nG67QndoHxY5LBp6vJjGBg_ivwt2xxW');
+    vi.stubEnv('SUPABASE_SECRET_KEY', 'sb_secret_test_placeholder');
+
+    try {
+      const res = await clinicalRecordsHandler(
+        new Request('https://localhost/api/clinical-records', { method: 'GET' })
+      );
+      expect(res.status).toBe(401);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

@@ -22,11 +22,22 @@ import {
 } from './services/db';
 import { DeviceManager } from './services/DeviceManager';
 import { NativeBleTransport } from './services/transports/NativeBleTransport';
+import {
+  AppAuthStatus,
+  AuthUser,
+  filterPatientsForAuth,
+  resolveInitialAuthState,
+  setGuestModePersisted,
+  signOutAccount,
+  subscribeToAuthState,
+} from './services/authService';
 import { Header } from './components/Header';
 import { Sidebar, ActiveTab } from './components/Sidebar';
 import { BottomNav } from './components/BottomNav';
 import { StartupSplash } from './components/StartupSplash';
+import { SaveProgressModal } from './components/SaveProgressModal';
 import { WelcomeView, WelcomeFinishAction } from './views/WelcomeView';
+import { LoginView, LoginScreenMode } from './views/LoginView';
 import { HomeView } from './views/HomeView';
 import { PatientsView } from './views/PatientsView';
 import { RecordView } from './views/RecordView';
@@ -46,6 +57,13 @@ export function App() {
   const [showWelcome, setShowWelcome] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
+  // Authentication & Guest state
+  const [authStatus, setAuthStatus] = useState<AppAuthStatus>('signed_out');
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [loginMode, setLoginMode] = useState<LoginScreenMode>('signin');
+  const [pendingTabAfterAuth, setPendingTabAfterAuth] = useState<ActiveTab | 'recording_detail' | null>(null);
+  const [showSaveProgress, setShowSaveProgress] = useState<boolean>(false);
+
   // Device telemetry state
   const [deviceState, setDeviceState] = useState<TransportState>('disconnected');
   const [deviceError, setDeviceError] = useState<string | undefined>(undefined);
@@ -62,11 +80,16 @@ export function App() {
     async function bootstrap() {
       try {
         await initDatabase();
-        const loadedPatients = await getAllPatients();
-        const loadedSettings = await getSettings();
+        const [loadedPatients, loadedSettings, initialAuth] = await Promise.all([
+          getAllPatients(),
+          getSettings(),
+          resolveInitialAuthState(),
+        ]);
 
         if (!mounted) return;
 
+        setAuthStatus(initialAuth.status);
+        setAuthUser(initialAuth.user);
         setPatients(loadedPatients);
         setSettings(loadedSettings);
 
@@ -90,8 +113,16 @@ export function App() {
         }
       } catch (err) {
         console.error('Failed to initialize Stethonova clinical database:', err);
-        if (mounted && !hasCompletedCurrentOnboarding()) {
-          setShowWelcome(true);
+        const fallbackAuth = await resolveInitialAuthState().catch(() => ({
+          status: 'signed_out' as AppAuthStatus,
+          user: null,
+        }));
+        if (mounted) {
+          setAuthStatus(fallbackAuth.status);
+          setAuthUser(fallbackAuth.user);
+          if (!hasCompletedCurrentOnboarding()) {
+            setShowWelcome(true);
+          }
         }
       } finally {
         if (mounted) setIsInitializing(false);
@@ -99,6 +130,11 @@ export function App() {
     }
 
     bootstrap();
+
+    const unsubAuth = subscribeToAuthState((nextStatus, nextUser) => {
+      setAuthStatus(nextStatus);
+      setAuthUser(nextUser);
+    });
 
     // Subscribe to DeviceManager state and telemetry
     const manager = DeviceManager.getInstance();
@@ -114,6 +150,7 @@ export function App() {
 
     return () => {
       mounted = false;
+      unsubAuth();
       unsubState();
       clearInterval(telemetryInterval);
     };
@@ -134,6 +171,55 @@ export function App() {
     if (!selectedPatientId && loadedPatients.length > 0) {
       setSelectedPatientId(loadedPatients[0].id);
     }
+  };
+
+  const handleContinueAsGuest = () => {
+    setGuestModePersisted(true);
+    setAuthUser(null);
+    setAuthStatus('guest');
+    setShowSaveProgress(false);
+    if (pendingTabAfterAuth) {
+      setActiveTab(pendingTabAfterAuth);
+      setPendingTabAfterAuth(null);
+    }
+  };
+
+  const handleAuthenticated = (user: AuthUser) => {
+    setGuestModePersisted(false);
+    setAuthUser(user);
+    setAuthStatus('authenticated');
+    setShowSaveProgress(false);
+    if (pendingTabAfterAuth) {
+      setActiveTab(pendingTabAfterAuth);
+      setPendingTabAfterAuth(null);
+    }
+  };
+
+  const handleSignInRequest = (mode: LoginScreenMode = 'signin') => {
+    setPendingTabAfterAuth(activeTab);
+    setGuestModePersisted(false);
+    setShowSaveProgress(false);
+    setLoginMode(mode);
+    setAuthStatus('signed_out');
+  };
+
+  const handleSignOut = async () => {
+    await signOutAccount();
+    setAuthUser(null);
+    setAuthStatus('signed_out');
+    setPendingTabAfterAuth(null);
+    setShowSaveProgress(false);
+    setLoginMode('signin');
+    setActiveTab('home');
+  };
+
+  /** Returns true and opens "Save your progress" dialog when Guest attempts an account-only action */
+  const requireAccountForGuest = (): boolean => {
+    if (authStatus === 'guest') {
+      setShowSaveProgress(true);
+      return true;
+    }
+    return false;
   };
 
   const handleCompleteWelcomeTour = (action: WelcomeFinishAction) => {
@@ -195,14 +281,19 @@ export function App() {
     await manager.disconnect();
   };
 
-  const handleSaveRecording = async (recording: Recording) => {
+  const handleSaveRecording = async (recording: Recording): Promise<boolean> => {
+    if (requireAccountForGuest()) {
+      return false;
+    }
     await saveRecording(recording);
     await reloadData();
     setSelectedRecordingId(recording.id);
     setActiveRecording(recording);
+    return true;
   };
 
   const handleUpdateRecording = async (recording: Recording) => {
+    if (requireAccountForGuest()) return;
     await saveRecording(recording);
     await reloadData();
     setActiveRecording(recording);
@@ -211,6 +302,7 @@ export function App() {
   const handleAddPatient = async (
     patientData: Omit<Patient, 'id' | 'createdAt' | 'updatedAt' | 'encounters'>
   ) => {
+    if (requireAccountForGuest()) return;
     const newPatient: Patient = {
       ...patientData,
       id: `pat-${Date.now()}`,
@@ -224,11 +316,13 @@ export function App() {
   };
 
   const handleEditPatient = async (patient: Patient) => {
+    if (requireAccountForGuest()) return;
     await savePatient(patient);
     await reloadData();
   };
 
   const handleDeletePatient = async (id: string) => {
+    if (requireAccountForGuest()) return;
     await deletePatient(id);
     await reloadData();
     if (selectedPatientId === id) {
@@ -242,24 +336,42 @@ export function App() {
     setActiveTab('recording_detail');
   };
 
+  const visiblePatients = filterPatientsForAuth(patients, authStatus);
   const activePatient =
-    patients.find((p) => p.id === selectedPatientId) || patients[0];
+    visiblePatients.find((p) => p.id === selectedPatientId) || visiblePatients[0];
+
+  // Initial startup splash screen (appears once on initial load / full refresh)
+  if (showStartupSplash) {
+    return (
+      <StartupSplash
+        isReady={!isInitializing}
+        onComplete={() => setShowStartupSplash(false)}
+      />
+    );
+  }
+
+  // Dedicated Login / Create Account / Recovery / Continue as Guest screen when signed out
+  if (authStatus === 'signed_out') {
+    return (
+      <LoginView
+        initialMode={loginMode}
+        onAuthenticated={handleAuthenticated}
+        onContinueAsGuest={handleContinueAsGuest}
+      />
+    );
+  }
 
   return (
     <div className="h-full flex flex-col lg:flex-row bg-[#F6F9FC] text-[#14243B] selection:bg-brand-100 selection:text-primary">
-      {/* Animated Startup Splash (initial startup / full reload only, >= 3.5s min) */}
-      {showStartupSplash && (
-        <StartupSplash
-          isReady={!isInitializing}
-          onComplete={() => setShowStartupSplash(false)}
-        />
-      )}
-
       {/* Laptop Navigation Sidebar */}
       <Sidebar
         activeTab={activeTab === 'recording_detail' ? 'patients' : activeTab}
         onSelectTab={(tab) => setActiveTab(tab)}
         onOpenHelpTour={() => setShowWelcome(true)}
+        authStatus={authStatus}
+        userEmail={authUser?.email}
+        onSignInRequest={handleSignInRequest}
+        onSignOut={handleSignOut}
         deviceState={deviceState}
         transportType={transportType}
       />
@@ -270,6 +382,10 @@ export function App() {
           deviceState={deviceState}
           transportType={transportType}
           deviceName={deviceInfo.name}
+          authStatus={authStatus}
+          userEmail={authUser?.email}
+          onSignInRequest={handleSignInRequest}
+          onSignOut={handleSignOut}
           onOpenDevice={() => setActiveTab('device')}
           onNewRecording={() => setActiveTab('record')}
           searchQuery={searchQuery}
@@ -283,7 +399,7 @@ export function App() {
         <div className="flex-1 flex flex-col">
           {activeTab === 'home' && (
             <HomeView
-              patients={patients}
+              patients={visiblePatients}
               isLoading={isInitializing}
               deviceState={deviceState}
               transportType={transportType}
@@ -295,7 +411,10 @@ export function App() {
                 setActiveTab('patients');
               }}
               onSelectRecording={handleSelectRecording}
-              onAddPatientModal={() => setActiveTab('patients')}
+              onAddPatientModal={() => {
+                if (requireAccountForGuest()) return;
+                setActiveTab('patients');
+              }}
               onOpenHelpTour={() => setShowWelcome(true)}
               onDisconnectDevice={handleDisconnect}
               onRetryConnect={handleConnect}
@@ -304,7 +423,7 @@ export function App() {
 
           {activeTab === 'patients' && (
             <PatientsView
-              patients={patients}
+              patients={visiblePatients}
               isLoading={isInitializing}
               externalSearchQuery={searchQuery}
               selectedPatientId={selectedPatientId}
@@ -317,12 +436,13 @@ export function App() {
                 setSelectedPatientId(id);
                 setActiveTab('record');
               }}
+              onRequireAuthForAction={requireAccountForGuest}
             />
           )}
 
           {activeTab === 'record' && (
             <RecordView
-              patients={patients}
+              patients={visiblePatients}
               selectedPatientId={selectedPatientId}
               onSelectPatientId={(id) => setSelectedPatientId(id)}
               deviceState={deviceState}
@@ -345,7 +465,7 @@ export function App() {
 
           {activeTab === 'comparison' && (
             <ComparisonView
-              patients={patients}
+              patients={visiblePatients}
               selectedPatientId={selectedPatientId}
               onSelectPatientId={(id) => setSelectedPatientId(id)}
               onNavigateDetail={handleSelectRecording}
@@ -376,7 +496,12 @@ export function App() {
           {activeTab === 'settings' && (
             <SettingsView
               settings={settings}
+              authStatus={authStatus}
+              userEmail={authUser?.email}
+              onSignInRequest={handleSignInRequest}
+              onSignOut={handleSignOut}
               onUpdateSettings={async (newSettings) => {
+                if (requireAccountForGuest()) return;
                 setSettings(newSettings);
                 await saveSettings(newSettings);
               }}
@@ -395,8 +520,15 @@ export function App() {
         transportType={transportType}
       />
 
+      {/* Guest Contextual Save-Progress Dialog */}
+      <SaveProgressModal
+        isOpen={showSaveProgress}
+        onSignIn={() => handleSignInRequest('signin')}
+        onContinueExploring={() => setShowSaveProgress(false)}
+      />
+
       {/* First-Time Welcome Tour */}
-      {showWelcome && !showStartupSplash && !isInitializing && (
+      {showWelcome && !isInitializing && (
         <WelcomeView onComplete={handleCompleteWelcomeTour} />
       )}
     </div>

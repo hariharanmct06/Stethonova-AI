@@ -1,8 +1,20 @@
 import React from 'react';
-import { LayoutDashboard, Users, Stethoscope, GitCompare, Radio, Settings, HelpCircle } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Users,
+  Stethoscope,
+  GitCompare,
+  Radio,
+  Settings,
+  HelpCircle,
+  LogIn,
+  LogOut,
+  Compass,
+} from 'lucide-react';
 import { TransportState, TransportType } from '../types/stethonova';
 import { BrandLogo } from './BrandLogo';
 import { getDeviceStatusPresentation, getToneClasses } from '../constants/deviceStatus';
+import { AppAuthStatus } from '../services/authService';
 
 export type ActiveTab = 'home' | 'patients' | 'record' | 'comparison' | 'device' | 'settings';
 
@@ -10,6 +22,10 @@ interface SidebarProps {
   activeTab: ActiveTab;
   onSelectTab: (tab: ActiveTab) => void;
   onOpenHelpTour?: () => void;
+  authStatus?: AppAuthStatus;
+  userEmail?: string | null;
+  onSignInRequest?: (mode?: 'signin' | 'signup') => void;
+  onSignOut?: () => void;
   deviceState: TransportState;
   transportType: TransportType;
 }
@@ -18,6 +34,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeTab,
   onSelectTab,
   onOpenHelpTour,
+  authStatus = 'guest',
+  userEmail,
+  onSignInRequest,
+  onSignOut,
   deviceState,
   transportType,
 }) => {
@@ -45,7 +65,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         />
         <h1 className="sr-only">STETHONOVA AI</h1>
         <p className="text-[11px] text-navy-secondary font-medium tracking-normal mt-1.5">
-          Smart Listening. Clearer Insights.
+          Listen smarter. Care better.
         </p>
       </div>
 
@@ -97,27 +117,76 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </nav>
 
-      {/* Bottom Transport Status Card */}
-      <div className="p-4 m-4 bg-background border border-border rounded-2xl">
-        <div className="flex items-center justify-between text-[11px] font-bold text-navy-primary mb-1.5">
-          <span className="flex items-center gap-1.5">
-            <Radio className="w-3.5 h-3.5 text-primary" />
-            <span>Active Transport</span>
-          </span>
-          <span className="uppercase text-[10px] px-2 py-0.5 rounded-md bg-brand-100 text-brand-700 font-mono">
-            {transportType.replace('_', ' ')}
-          </span>
-        </div>
-        <p className="text-[11px] text-navy-secondary flex items-center gap-1.5">
-          <span
-            className={`inline-block w-2 h-2 rounded-full shrink-0 ${toneClasses.dot}`}
-            aria-hidden="true"
-          />
-          <span>Status:</span>
-          <span className="font-semibold text-navy-primary">{statusInfo.label}</span>
-        </p>
+      {/* Bottom Account + Transport Status Card */}
+      <div className="p-3.5 m-3.5 bg-background border border-border rounded-2xl space-y-3">
+        {authStatus === 'guest' && onSignInRequest && (
+          <div className="pb-2.5 border-b border-border/80 space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-bold text-primary">
+              <span className="inline-flex items-center gap-1.5">
+                <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Guest Mode</span>
+              </span>
+              <span className="text-[10px] font-medium text-navy-muted">Sample data</span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => onSignInRequest('signin')}
+                className="min-h-[36px] px-2 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[11px] font-bold flex items-center justify-center gap-1 transition-colors"
+              >
+                <LogIn className="w-3 h-3" aria-hidden="true" />
+                <span>Sign In</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onSignInRequest('signup')}
+                className="min-h-[36px] px-2 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-border text-navy-primary text-[11px] font-semibold transition-colors"
+              >
+                Create Account
+              </button>
+            </div>
+          </div>
+        )}
 
-        <div className="mt-3 pt-2.5 border-t border-border/80 flex items-center justify-between text-[10px] text-navy-muted font-medium">
+        {authStatus === 'authenticated' && (
+          <div className="pb-2.5 border-b border-border/80 flex items-center justify-between gap-2 text-[11px]">
+            <span className="font-semibold text-accent-green truncate">
+              {userEmail || 'Signed In'}
+            </span>
+            {onSignOut && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="text-navy-secondary hover:text-navy-primary font-semibold inline-flex items-center gap-1 shrink-0"
+              >
+                <LogOut className="w-3 h-3" />
+                <span>Sign Out</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        <div>
+          <div className="flex items-center justify-between text-[11px] font-bold text-navy-primary mb-1.5">
+            <span className="flex items-center gap-1.5">
+              <Radio className="w-3.5 h-3.5 text-primary" />
+              <span>Active Transport</span>
+            </span>
+            <span className="uppercase text-[10px] px-2 py-0.5 rounded-md bg-brand-100 text-brand-700 font-mono">
+              {transportType.replace('_', ' ')}
+            </span>
+          </div>
+          <p className="text-[11px] text-navy-secondary flex items-center gap-1.5">
+            <span
+              className={`inline-block w-2 h-2 rounded-full shrink-0 ${toneClasses.dot}`}
+              aria-hidden="true"
+            />
+            <span>Status:</span>
+            <span className="font-semibold text-navy-primary">{statusInfo.label}</span>
+          </p>
+        </div>
+
+        <div className="pt-2 border-t border-border/80 flex items-center justify-between text-[10px] text-navy-muted font-medium">
           <span>HARI BOT SOLUTIONS</span>
           <span>v1.0-clinical</span>
         </div>

@@ -27,6 +27,7 @@ interface PatientsViewProps {
   onEditPatient: (patient: Patient) => void;
   onDeletePatient: (patientId: string) => void;
   onNewRecordingForPatient: (patientId: string) => void;
+  onRequireAuthForAction?: () => boolean;
 }
 
 export const PatientsView: React.FC<PatientsViewProps> = ({
@@ -40,6 +41,7 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
   onEditPatient,
   onDeletePatient,
   onNewRecordingForPatient,
+  onRequireAuthForAction,
 }) => {
   const [searchFilter, setSearchFilter] = useState<string>(externalSearchQuery);
   const [selectedSexFilter, setSelectedSexFilter] = useState<string>('all');
@@ -79,6 +81,7 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
   });
 
   const openAddModal = () => {
+    if (onRequireAuthForAction?.()) return;
     const nextNum = String(patients.length + 1).padStart(3, '0');
     setFormData({
       name: '',
@@ -96,6 +99,7 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
   };
 
   const openEditModal = (p: Patient) => {
+    if (onRequireAuthForAction?.()) return;
     setEditingPatient(p);
     setFormData({
       name: p.name,
@@ -342,7 +346,10 @@ export const PatientsView: React.FC<PatientsViewProps> = ({
 
                     <button
                       type="button"
-                      onClick={() => setPatientToDelete(activePatient)}
+                      onClick={() => {
+                        if (onRequireAuthForAction?.()) return;
+                        setPatientToDelete(activePatient);
+                      }}
                       className="p-2.5 rounded-xl border border-red-200 bg-red-50/50 hover:bg-red-50 text-red-600 touch-target flex items-center justify-center transition-colors"
                       title="Delete Patient Record"
                       aria-label={`Delete ${activePatient.name}`}

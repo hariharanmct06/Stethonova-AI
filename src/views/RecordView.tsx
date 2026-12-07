@@ -42,7 +42,7 @@ interface RecordViewProps {
   deviceState: TransportState;
   transportType: TransportType;
   onConnectDevice: () => void;
-  onSaveRecording: (recording: Recording) => Promise<void>;
+  onSaveRecording: (recording: Recording) => Promise<boolean | void>;
   onNavigateDetail: (recordingId: string) => void;
 }
 
@@ -250,7 +250,9 @@ export const RecordView: React.FC<RecordViewProps> = ({
         notes: clinicianNotes,
       };
 
-      await onSaveRecording(recToSave);
+      const saved = await onSaveRecording(recToSave);
+      if (saved === false) return;
+
       setCompletedSites((prev) => [...prev, capturedRecording.site]);
 
       // If in guided mode, automatically advance to next site
